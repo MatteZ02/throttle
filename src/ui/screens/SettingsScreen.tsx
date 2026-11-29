@@ -1,6 +1,7 @@
 import {useRouter} from 'expo-router';
 import {ReactNode, useState} from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,6 +9,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import {exportBackup, settingsAccess} from '../../backup/backupFiles';
+import {deleteAllVehicles} from '../../backup/restoreBackup';
 import {DeviceInfo} from '../../connection';
 import {StopMode} from '../../driving/globalStop';
 import {useConnectionStore} from '../../store/connectionStore';
@@ -56,12 +59,14 @@ const describeDevice = (device: DeviceInfo): string => {
 export const SettingsScreen = () => {
   const {colors, spacing, radii, fontSizes, minTouchTarget} = useTheme();
   const router = useRouter();
-  const {manager} = useServices();
+  const {manager, library} = useServices();
   const settings = useSettingsStore();
   const connectionState = useConnectionStore((state) => state.state);
   const deviceInfo = useConnectionStore((state) => state.deviceInfo);
   const [host, setHost] = useState(settings.host);
   const [portText, setPortText] = useState(String(settings.port));
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
 
   const port = Number(portText);
   const portValid = /^\d+$/.test(portText) && port >= 1 && port <= 65535;
@@ -84,6 +89,54 @@ export const SettingsScreen = () => {
       fontSize: fontSizes.body,
     },
   ];
+
+  const makeBackup = () => {
+    setBackupBusy(true);
+    setBackupMessage(strings.backup.exporting);
+    exportBackup(library, strings.backup.shareTitle)
+      .then((result) => {
+        setBackupMessage(
+          result === 'sharingUnavailable'
+            ? strings.backup.sharingUnavailable
+            : null,
+        );
+      })
+      .catch(() => {
+        setBackupMessage(strings.backup.exportFailed);
+      })
+      .finally(() => {
+        setBackupBusy(false);
+      });
+  };
+
+  // Suggests a backup before anything is deleted.
+  const confirmDeleteAll = () => {
+    Alert.alert(
+      strings.backup.deleteAllTitle,
+      strings.backup.deleteAllMessage,
+      [
+        {text: strings.backup.cancel, style: 'cancel'},
+        {text: strings.backup.makeBackupFirst, onPress: makeBackup},
+        {
+          text: strings.backup.deleteAll,
+          style: 'destructive',
+          onPress: () => {
+            setBackupBusy(true);
+            deleteAllVehicles(library, settingsAccess)
+              .then(() => {
+                setBackupMessage(strings.backup.deleted);
+              })
+              .catch(() => {
+                setBackupMessage(strings.backup.deleteAllFailed);
+              })
+              .finally(() => {
+                setBackupBusy(false);
+              });
+          },
+        },
+      ],
+    );
+  };
 
   const section = (title: string, children: ReactNode) => (
     <View style={{gap: spacing.sm}}>
@@ -269,6 +322,41 @@ export const SettingsScreen = () => {
               settings.update({language});
             },
           ),
+        )}
+
+        {section(
+          strings.backup.section,
+          <>
+            <Text style={secondaryStyle}>{strings.backup.exportHint}</Text>
+            <AppButton
+              label={strings.backup.exportButton}
+              icon="file-export"
+              disabled={backupBusy}
+              onPress={makeBackup}
+            />
+            <AppButton
+              label={strings.backup.restoreButton}
+              icon="file-restore"
+              variant="outline"
+              disabled={backupBusy}
+              onPress={() => {
+                setBackupMessage(null);
+                router.push('/restore');
+              }}
+            />
+            <AppButton
+              label={strings.backup.deleteAllButton}
+              icon="delete-forever"
+              variant="outline"
+              disabled={backupBusy}
+              onPress={confirmDeleteAll}
+            />
+            {backupMessage !== null && (
+              <Text style={textStyle} accessibilityLiveRegion="polite">
+                {backupMessage}
+              </Text>
+            )}
+          </>,
         )}
 
         {section(

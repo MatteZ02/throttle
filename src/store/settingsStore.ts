@@ -19,6 +19,10 @@ import {
 // Brief §6.1.
 export const DEFAULT_HOST = '192.168.0.111';
 
+// The persisted settings' version; migrateSettings brings older ones up to
+// it. Backups store it with the settings.
+export const SETTINGS_VERSION = 3;
+
 export type Settings = {
   host: string;
   port: number;
@@ -107,7 +111,7 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: 'settings',
-      version: 3,
+      version: SETTINGS_VERSION,
       storage: createJSONStorage(() => storage),
       partialize: ({update: _update, ...settings}) => settings,
       migrate: (persisted, version) =>
@@ -115,6 +119,12 @@ export const useSettingsStore = create<SettingsStore>()(
     },
   ),
 );
+
+// The saved settings without the store's functions, e.g. for a backup.
+export const currentSettings = (): Settings => {
+  const {update: _update, ...settings} = useSettingsStore.getState();
+  return settings;
+};
 
 // One constant object, so the selector result stays stable between renders.
 const NO_SELECTION: ThrottleSelection = {kind: 'none'};

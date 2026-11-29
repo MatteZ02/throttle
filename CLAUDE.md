@@ -122,6 +122,14 @@ src/
   import/               Roco Z21 export importer: rocoExport.ts reads the database (pure,
                         tested against the user's export when present), importPlan.ts and
                         applyImport.ts, openRocoExport.ts (native: picker, fflate, photos)
+  backup/               Backup and restore (Settings → Vehicles): backupFormat.ts (pure: the
+                        versioned .throttle zip with manifest.json, library.json, photos/,
+                        settings.json; newer format versions are refused), backupSettings.ts
+                        (pure: settings restore and throttle/recent clean-up),
+                        restoreBackup.ts, backupFiles.ts (native: expo-sharing, picker).
+                        A restore replaces the library in one transaction, keeping ids
+                        (db/librarySnapshot.ts); photos are written first under new names
+                        and removed again if it fails. Settings only when ticked.
   ui/screens, ui/components
   theme/                palette.ts, colors.ts (semantic light/dark), tokens.ts, useTheme()
   strings.ts            ALL user-visible text. English is the reference; translations are
@@ -150,6 +158,9 @@ Entry points:
   `LocoEditorScreen.tsx` (`/library/[id]`, `new` for a new loco).
 - Roco export format and importer decisions: `docs/z21-export-format.md`.
 - `src/ui/screens/ConsistEditorScreen.tsx` (`/consist/[id]`) and `ImportScreen.tsx` (`/import`).
+- `src/ui/screens/RestoreScreen.tsx` (`/restore`); export and delete all are in `SettingsScreen.tsx`.
+- `src/db/__tests__/currentVersion.test.ts`: a frozen copy of the released database (schema 5);
+  add a fixture when a new schema version is released.
 - `src/ui/debug/ConnectionDebugScreen.tsx`: developer test screen (Settings → For developers).
 
 This machine (the user's Windows PC) has Android Studio on `D:`, but `ANDROID_HOME`/`JAVA_HOME`

@@ -417,6 +417,59 @@ const en = {
     driveAnyway: 'Drive anyway',
   },
 
+  backup: {
+    section: 'Vehicles',
+    exportButton: 'Make a backup',
+    exportHint:
+      'Saves all vehicles, consists, photos and settings in one file. Save it to Files, or send it by AirDrop or e-mail.',
+    exporting: 'Making the backup…',
+    shareTitle: 'Save the backup',
+    exportFailed: 'The backup could not be made.',
+    sharingUnavailable: 'This device cannot share files.',
+    restoreButton: 'Restore from backup',
+    deleteAllButton: 'Delete all vehicles',
+    deleteAllTitle: 'Delete all vehicles?',
+    deleteAllMessage:
+      'Every loco and consist will be deleted with its photo. This cannot be undone. Make a backup first if you may want them back.',
+    makeBackupFirst: 'Make a backup first',
+    deleteAll: 'Delete all',
+    cancel: 'Cancel',
+    deleteAllFailed: 'The vehicles could not be deleted.',
+    deleted: 'All vehicles deleted.',
+    restoreTitle: 'Restore from backup',
+    restoreIntro:
+      'Choose a Throttle backup file (.throttle). You will see what it contains before anything changes.',
+    choose: 'Choose backup file',
+    reading: 'Reading the file…',
+    notBackup: 'This file is not a Throttle backup. Choose a .throttle file.',
+    invalid: 'This backup is damaged and cannot be restored.',
+    newer: (formatVersion: number) =>
+      `This backup was made by a newer version of Throttle (backup format ${formatVersion}). Update Throttle, then restore it.`,
+    contentsTitle: 'In the backup',
+    created: (date: string) => `Made: ${date}`,
+    appVersion: (version: string) => `Throttle version: ${version}`,
+    unknown: 'unknown',
+    counts: (locos: number, consists: number, photos: number) =>
+      `${locos === 1 ? '1 loco' : `${locos} locos`}, ${
+        consists === 1 ? '1 consist' : `${consists} consists`
+      }, ${photos === 1 ? '1 photo' : `${photos} photos`}`,
+    replaceWarning: (entries: string) =>
+      `Restoring replaces your whole library (now ${entries}) with the backup. Anything not in the backup is deleted.`,
+    alsoSettings: 'Also restore settings',
+    alsoSettingsHint:
+      'Central unit address, STOP button, drive mode, vehicle bar, language and what each throttle drives.',
+    noSettings: 'This backup has no settings.',
+    restore: 'Replace library',
+    restoring: 'Restoring…',
+    failed: 'The backup could not be restored. Your library is unchanged.',
+    doneTitle: 'Backup restored',
+    done: (locos: number, consists: number) =>
+      `${locos === 1 ? '1 loco' : `${locos} locos`} and ${
+        consists === 1 ? '1 consist' : `${consists} consists`
+      } restored.`,
+    doneSettings: 'The settings were restored too.',
+  },
+
   settings: {
     title: 'Settings',
     connectionSection: 'Central unit',

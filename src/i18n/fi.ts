@@ -403,6 +403,60 @@ export const fi: Strings = {
     driveAnyway: 'Aja silti',
   },
 
+  backup: {
+    section: 'Kalusto',
+    exportButton: 'Tee varmuuskopio',
+    exportHint:
+      'Tallentaa koko kaluston, moniajot, kuvat ja asetukset yhteen tiedostoon. Tallenna se Tiedostoihin tai lähetä AirDropilla tai sähköpostilla.',
+    exporting: 'Tehdään varmuuskopiota…',
+    shareTitle: 'Tallenna varmuuskopio',
+    exportFailed: 'Varmuuskopiota ei voitu tehdä.',
+    sharingUnavailable: 'Tämä laite ei voi jakaa tiedostoja.',
+    restoreButton: 'Palauta varmuuskopiosta',
+    deleteAllButton: 'Poista koko kalusto',
+    deleteAllTitle: 'Poistetaanko koko kalusto?',
+    deleteAllMessage:
+      'Kaikki kalustoyksiköt ja moniajot poistetaan kuvineen. Poistoa ei voi perua. Tee ensin varmuuskopio, jos saatat tarvita niitä myöhemmin.',
+    makeBackupFirst: 'Tee ensin varmuuskopio',
+    deleteAll: 'Poista kaikki',
+    cancel: 'Peruuta',
+    deleteAllFailed: 'Kalustoa ei voitu poistaa.',
+    deleted: 'Koko kalusto poistettu.',
+    restoreTitle: 'Palauta varmuuskopiosta',
+    restoreIntro:
+      'Valitse Throttlen varmuuskopiotiedosto (.throttle). Näet sen sisällön ennen kuin mitään muutetaan.',
+    choose: 'Valitse varmuuskopio',
+    reading: 'Luetaan tiedostoa…',
+    notBackup:
+      'Tiedosto ei ole Throttlen varmuuskopio. Valitse .throttle-tiedosto.',
+    invalid: 'Varmuuskopio on vioittunut, eikä sitä voi palauttaa.',
+    newer: (formatVersion: number) =>
+      `Varmuuskopio on tehty Throttlen uudemmalla versiolla (varmuuskopiomuoto ${formatVersion}). Päivitä Throttle ja palauta varmuuskopio sitten.`,
+    contentsTitle: 'Varmuuskopiossa',
+    created: (date: string) => `Tehty: ${date}`,
+    appVersion: (version: string) => `Throttlen versio: ${version}`,
+    unknown: 'ei tiedossa',
+    counts: (locos: number, consists: number, photos: number) =>
+      `${locos === 1 ? '1 kalustoyksikkö' : `${locos} kalustoyksikköä`}, ${
+        consists === 1 ? '1 moniajo' : `${consists} moniajoa`
+      }, ${photos === 1 ? '1 kuva' : `${photos} kuvaa`}`,
+    replaceWarning: (entries: string) =>
+      `Palautus korvaa koko nykyisen kaluston (nyt ${entries}) varmuuskopion sisällöllä. Mitä varmuuskopiossa ei ole, poistetaan.`,
+    alsoSettings: 'Palauta myös asetukset',
+    alsoSettingsHint:
+      'Keskusyksikön osoite, STOP-painike, ajotapa, alapalkki, kieli ja ajosäätimien valinnat.',
+    noSettings: 'Varmuuskopiossa ei ole asetuksia.',
+    restore: 'Korvaa kalusto',
+    restoring: 'Palautetaan…',
+    failed: 'Varmuuskopiota ei voitu palauttaa. Kalusto on ennallaan.',
+    doneTitle: 'Varmuuskopio palautettu',
+    done: (locos: number, consists: number) =>
+      `Palautettiin ${
+        locos === 1 ? '1 kalustoyksikkö' : `${locos} kalustoyksikköä`
+      } ja ${consists === 1 ? '1 moniajo' : `${consists} moniajoa`}.`,
+    doneSettings: 'Myös asetukset palautettiin.',
+  },
+
   settings: {
     title: 'Asetukset',
     connectionSection: 'Keskusyksikkö',
