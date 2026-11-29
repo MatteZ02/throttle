@@ -19,7 +19,7 @@
   },
   "submit": {
     "production": {
-      "ios": {}
+      "ios": {"ascAppId": "6835578950"}
     }
   }
 }
