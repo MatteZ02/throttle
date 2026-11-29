@@ -1,4 +1,4 @@
-import type {RandomBytes} from './ids';
+import type {RandomBytes} from './protocol';
 
 // The cryptographic random source for link ids: expo-crypto (Expo 58 and
 // Hermes have no crypto.getRandomValues). The only file importing it.

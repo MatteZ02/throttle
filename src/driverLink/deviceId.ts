@@ -1,5 +1,8 @@
 import {useSettingsStore} from '../store/settingsStore';
-import {DEVICE_ID_PREFIX, isDeviceId, makeId, RandomBytes} from './ids';
+import {isLinkId, newLinkId, RandomBytes} from './protocol';
+
+export const isDeviceId = (value: unknown): value is string =>
+  typeof value === 'string' && isLinkId(value, 'thr');
 
 // The phone's device id (contract section 3): generated once per
 // installation and kept in settings. Returns the id, or null if no random
@@ -15,7 +18,7 @@ export const ensureDeviceId = (
   if (randomBytes === null) {
     return null;
   }
-  const id = makeId(DEVICE_ID_PREFIX, now(), randomBytes);
+  const id = newLinkId('thr', now(), randomBytes);
   update({deviceId: id});
   return id;
 };

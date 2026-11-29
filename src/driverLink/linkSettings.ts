@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {LINK_DEFAULTS} from './protocol';
 
 // Driver link settings (docs/driver-link.md section 11), kept in the app
 // settings under `link`. Saved settings are validated field by field: a
@@ -6,7 +7,7 @@ import {z} from 'zod';
 // version does not know are kept, so a newer version's settings survive a
 // round trip through an older one.
 
-export const DEFAULT_LINK_PORT = 21110;
+export const DEFAULT_LINK_PORT = LINK_DEFAULTS.port;
 
 export type LinkSettings = {
   // Off by default; no link socket is opened until it is on and host is set.
@@ -38,11 +39,11 @@ export const DEFAULT_LINK_SETTINGS: LinkSettings = {
   shareLocoState: true,
   shareFunctions: true,
   rememberLines: true,
-  helloIntervalS: 3,
-  staleAfterS: 6,
-  retryMinS: 3,
-  retryMaxS: 30,
-  stateRatePerS: 4,
+  helloIntervalS: LINK_DEFAULTS.helloIntervalS,
+  staleAfterS: LINK_DEFAULTS.noDataAfterS,
+  retryMinS: LINK_DEFAULTS.retryBackoffMinS,
+  retryMaxS: LINK_DEFAULTS.retryBackoffMaxS,
+  stateRatePerS: LINK_DEFAULTS.stateRatePerS,
 };
 
 // Allowed ranges of the numeric settings (whole numbers).

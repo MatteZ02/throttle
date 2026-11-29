@@ -1,6 +1,5 @@
 import {useSettingsStore} from '../../store/settingsStore';
-import {ensureDeviceId} from '../deviceId';
-import {isDeviceId} from '../ids';
+import {ensureDeviceId, isDeviceId} from '../deviceId';
 
 jest.mock('expo-sqlite/kv-store', () =>
   jest.requireActual('../../store/testUtils/memoryKvStore'),
@@ -28,5 +27,23 @@ describe('device id', () => {
   it('stays empty without a random source', () => {
     expect(ensureDeviceId(null)).toBeNull();
     expect(useSettingsStore.getState().deviceId).toBe('');
+  });
+});
+
+describe('device id format', () => {
+  it('follows the contract (section 3)', () => {
+    const now = Date.UTC(2026, 10, 29);
+    useSettingsStore.setState({deviceId: ''});
+    const id = ensureDeviceId(random, () => now) ?? '';
+    const [prefix, time, part] = id.split('-');
+    expect(prefix).toBe('thr');
+    expect(parseInt(time, 36)).toBe(now);
+    expect(part.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('accepts ids made before the package (12 random characters)', () => {
+    expect(isDeviceId('thr-mx0uswjr-cqo01wyx07jw')).toBe(true);
+    expect(isDeviceId('lvr-mx0uswjr-cqo01wyx07jw')).toBe(false);
+    expect(isDeviceId(42)).toBe(false);
   });
 });
