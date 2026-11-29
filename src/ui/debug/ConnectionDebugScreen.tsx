@@ -21,6 +21,7 @@ import {
   maxSpeedStep,
   Z21_DEFAULT_PORT,
 } from '../../protocol';
+import {useLinkStore} from '../../store/linkStore';
 import {useSettingsStore} from '../../store/settingsStore';
 import {strings} from '../../strings';
 import {useTheme} from '../../theme';
@@ -69,7 +70,9 @@ const DebugButton = ({label, onPress, variant = 'normal'}: ButtonProps) => {
 // hex protocol log. Reached from Settings.
 export const ConnectionDebugScreen = () => {
   const {colors, spacing, fontSizes, radii} = useTheme();
-  const {manager} = useServices();
+  const {manager, link} = useServices();
+  const linkLog = useLinkStore((state) => state.log);
+  const linkState = useLinkStore((state) => state.status.state);
 
   const [host, setHost] = useState(useSettingsStore.getState().host);
   const [port, setPort] = useState(String(useSettingsStore.getState().port));
@@ -108,10 +111,12 @@ export const ConnectionDebugScreen = () => {
 
   useEffect(() => {
     manager.setLogging(logEnabled);
+    link.setLogging(logEnabled);
     return () => {
       manager.setLogging(false);
+      link.setLogging(false);
     };
-  }, [manager, logEnabled]);
+  }, [manager, link, logEnabled]);
 
   useEffect(() => {
     if (watchedAddress === null) {
@@ -329,6 +334,7 @@ export const ConnectionDebugScreen = () => {
           label={strings.debug.clearLog}
           onPress={() => {
             setLog([]);
+            useLinkStore.setState({log: []});
           }}
         />
       </View>
@@ -345,6 +351,32 @@ export const ConnectionDebugScreen = () => {
           }}
         >
           {new Date(entry.time).toLocaleTimeString()}{' '}
+          {entry.direction === 'out'
+            ? '>>'
+            : entry.direction === 'in'
+              ? '<<'
+              : '--'}{' '}
+          {entry.text}
+        </Text>
+      ))}
+
+      <Text style={headingStyle}>{strings.debug.linkLog}</Text>
+      <Text style={textStyle}>
+        {strings.debug.linkState}: {linkState}
+      </Text>
+      {[...linkLog].reverse().map((entry, index) => (
+        <Text
+          key={`${entry.at}-${index}`}
+          style={{
+            color:
+              entry.direction === 'info'
+                ? colors.textSecondary
+                : colors.textPrimary,
+            fontFamily: MONOSPACE,
+            fontSize: fontSizes.small,
+          }}
+        >
+          {new Date(entry.at).toLocaleTimeString()}{' '}
           {entry.direction === 'out'
             ? '>>'
             : entry.direction === 'in'

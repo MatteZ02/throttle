@@ -515,6 +515,8 @@ const en = {
     log: 'Protocol log',
     logEnabled: 'Log datasets',
     clearLog: 'Clear log',
+    linkLog: 'Control station link',
+    linkState: 'Link',
   },
 } as const;
 

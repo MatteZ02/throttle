@@ -499,5 +499,7 @@ export const fi: Strings = {
     log: 'Protokollaloki',
     logEnabled: 'Kirjaa datasetit',
     clearLog: 'Tyhjennä loki',
+    linkLog: 'Ohjauspaikan yhteys',
+    linkState: 'Yhteys',
   },
 };

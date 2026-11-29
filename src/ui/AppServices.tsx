@@ -1,9 +1,11 @@
+import Constants from 'expo-constants';
 import {createContext, ReactNode, useContext, useEffect, useState} from 'react';
 import {AppState} from 'react-native';
 import {ConnectionManager} from '../connection';
 import {NativeUdpTransport} from '../connection/nativeUdpTransport';
 import {openLibraryDatabase} from '../db/openLibraryDatabase';
 import {ensureDeviceId} from '../driverLink/deviceId';
+import {LinkService} from '../driverLink/LinkService';
 import {nativeRandomBytes} from '../driverLink/nativeRandom';
 import {DriveController} from '../driving/DriveController';
 import {libraryDatabase, LibraryService} from '../library/LibraryService';
@@ -15,6 +17,7 @@ import {
 import {useSettingsStore} from '../store/settingsStore';
 import {feedback} from './feedback';
 import {useConnectionLifecycle} from './hooks/useConnectionLifecycle';
+import {useLinkLifecycle} from './hooks/useLinkLifecycle';
 import {
   hasLocalNetworkAccess,
   requestLocalNetworkAccess,
@@ -24,6 +27,9 @@ export type AppServices = {
   manager: ConnectionManager;
   controller: DriveController;
   library: LibraryService;
+  // The driver link to Lever. Separate from everything above: it only
+  // watches the stores, and nothing in driving calls it.
+  link: LinkService;
 };
 
 const ServicesContext = createContext<AppServices | null>(null);
@@ -37,6 +43,11 @@ const createServices = (): AppServices => {
     manager,
     controller: new DriveController(manager),
     library: new LibraryService(database, filePhotoStore),
+    // Its own socket (a second native UDP socket), never the central unit's.
+    link: new LinkService(
+      () => new NativeUdpTransport(),
+      Constants.expoConfig?.version ?? '0',
+    ),
   };
 };
 
@@ -49,11 +60,17 @@ export const AppServicesProvider = ({children}: {children: ReactNode}) => {
     services.library.load().catch(() => undefined);
   }, [services]);
 
-  // The driver link's device id, once per installation. Nothing else of the
-  // link runs here; driving never depends on it.
+  // The driver link: its device id once per installation, then the link
+  // service. It opens no socket until it is enabled with an IP in settings.
   useEffect(() => {
     ensureDeviceId(nativeRandomBytes());
-  }, []);
+    services.link.start();
+    return () => {
+      services.link.stop();
+    };
+  }, [services]);
+
+  useLinkLifecycle(services.link);
 
   useEffect(() => {
     const {manager, controller} = services;
