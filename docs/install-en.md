@@ -42,7 +42,8 @@ button. Tap it, then **Permissions → Nearby devices → Allow**, and go back t
 When there is a new version, download it from the same page and install it the same way. It
 installs over the old one, and your locos and settings stay.
 
-**Do not uninstall the app before updating.** Uninstalling deletes your locos and photos.
+**Do not uninstall the app before updating.** Uninstalling deletes your locos and photos. If you
+must uninstall, make a backup first (see [Backups](#backups)).
 
 ## iPhone and iPad
 
@@ -149,6 +150,34 @@ over.
 
 The Roco export does not include speed steps, so imported locos get 128 steps. You can change
 this for each loco under **Vehicles**. The time capture from Roco's Traction tab comes along.
+
+## Backups
+
+A backup keeps your whole vehicle list safe: every loco with its settings, functions, notes and
+time capture, every consist, the photos, and the app settings. Use it before you change phones,
+reinstall the app, or delete everything.
+
+**Making a backup:** **Menu → Settings → Make a backup**. The phone's share sheet opens with a
+file named like `throttle-backup-2026-11-29.throttle`. Choose **Save to Files** (iPhone), a
+folder or cloud drive (Android), or send it by AirDrop or e-mail. Keep it somewhere other than
+the phone itself.
+
+**Restoring:** **Menu → Settings → Restore from backup → Choose backup file**, and pick the
+`.throttle` file. The app shows what the backup holds (number of locos, consists and photos, the
+date and the app version that made it) before anything changes. Tap **Replace library** to
+restore.
+
+- Restoring **replaces your whole vehicle list** with the backup's. Locos and consists that are
+  not in the backup are deleted.
+- If restoring fails halfway, nothing changes: your vehicle list stays exactly as it was.
+- Settings (central unit address, STOP button, drive mode, vehicle bar, language and what each
+  throttle drives) are restored only if you tick **Also restore settings**. It is off by
+  default.
+- A backup made by a newer version of Throttle cannot be restored; update Throttle first. Older
+  backups always work.
+
+**Deleting everything:** **Menu → Settings → Delete all vehicles** removes every loco, consist
+and photo. The app asks first and offers to make a backup.
 
 ## Matching speeds in a consist
 

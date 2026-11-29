@@ -46,7 +46,8 @@ Salli** (Permissions → Nearby devices → Allow) ja palaa sovellukseen.
 Kun uusi versio ilmestyy, lataa se samalta sivulta ja asenna samalla tavalla. Se asentuu vanhan
 päälle, ja veturit ja asetukset säilyvät.
 
-**Älä poista sovellusta ennen päivitystä.** Poistaminen hävittää veturit ja kuvat.
+**Älä poista sovellusta ennen päivitystä.** Poistaminen hävittää veturit ja kuvat. Jos sovellus
+on pakko poistaa, tee ensin varmuuskopio (katso [Varmuuskopiot](#varmuuskopiot)).
 
 ## iPhone ja iPad
 
@@ -156,6 +157,36 @@ veturiyhdistelmät (consists) Throttleen.
 Rocon vientitiedostossa ei ole nopeusportaita, joten tuodut veturit saavat 128 porrasta. Voit
 muuttaa tämän kunkin veturin kohdalta **Vehicles**-näkymässä. Rocon Traction-välilehden
 ajanotto tulee mukana.
+
+## Varmuuskopiot
+
+Varmuuskopio pitää koko kaluston tallessa: jokaisen kalustoyksikön asetuksineen, toimintoineen,
+muistiinpanoineen ja ajanottoineen, jokaisen moniajon, kuvat sekä sovelluksen asetukset. Tee
+varmuuskopio ennen kuin vaihdat puhelinta, asennat sovelluksen uudelleen tai poistat kaiken.
+
+**Varmuuskopion tekeminen:** **Menu → Settings → Make a backup** (Tee varmuuskopio). Puhelimen
+jakovalikko avautuu, ja tiedoston nimi on esimerkiksi `throttle-backup-2026-11-29.throttle`.
+Valitse **Tallenna Tiedostoihin** (Save to Files, iPhone), kansio tai pilvipalvelu (Android),
+tai lähetä tiedosto AirDropilla tai sähköpostilla. Säilytä se muualla kuin puhelimessa.
+
+**Palauttaminen:** **Menu → Settings → Restore from backup → Choose backup file** (Palauta
+varmuuskopiosta → Valitse varmuuskopio) ja valitse `.throttle`-tiedosto. Sovellus näyttää
+varmuuskopion sisällön (kalustoyksiköiden, moniajojen ja kuvien määrän, päivämäärän ja
+sovellusversion, jolla se tehtiin) ennen kuin mitään muutetaan. Palauta napauttamalla
+**Replace library** (Korvaa kalusto).
+
+- Palautus **korvaa koko kaluston** varmuuskopion sisällöllä. Kalustoyksiköt ja moniajot, joita
+  varmuuskopiossa ei ole, poistetaan.
+- Jos palautus epäonnistuu kesken, mikään ei muutu: kalusto pysyy täsmälleen ennallaan.
+- Asetukset (keskusyksikön osoite, STOP-painike, ajotapa, alapalkki, kieli ja ajosäätimien
+  valinnat) palautetaan vain, jos valitset **Also restore settings** (Palauta myös asetukset).
+  Se ei ole oletuksena valittuna.
+- Throttlen uudemmalla versiolla tehtyä varmuuskopiota ei voi palauttaa; päivitä Throttle ensin.
+  Vanhemmat varmuuskopiot toimivat aina.
+
+**Kaiken poistaminen:** **Menu → Settings → Delete all vehicles** (Poista koko kalusto) poistaa
+kaikki kalustoyksiköt, moniajot ja kuvat. Sovellus kysyy ensin ja ehdottaa varmuuskopion
+tekemistä.
 
 ## Nopeuksien sovittaminen moniajossa
 
