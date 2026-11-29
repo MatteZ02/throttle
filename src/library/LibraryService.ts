@@ -1,6 +1,12 @@
 import {convertOffset} from '../consist/consistMath';
 import {SqlDatabase} from '../db/database';
 import {ConsistRepository} from '../db/consistRepository';
+import {
+  deleteLibrary,
+  LibrarySnapshot,
+  readLibrarySnapshot,
+  replaceLibrary,
+} from '../db/librarySnapshot';
 import {LocoRepository} from '../db/locoRepository';
 import {reorderVehicles, vehicleOrder} from '../db/vehicleOrder';
 import {useLibraryStore} from '../store/libraryStore';
@@ -24,6 +30,10 @@ export interface PhotoStore {
   // Copies a stored photo and returns the copy's file name.
   copy(name: string): string;
   remove(name: string): void;
+  // For backups: a stored photo's contents (null if the file is missing),
+  // and storing given contents as a new photo (returns its file name).
+  read(name: string): Promise<Uint8Array | null>;
+  write(content: Uint8Array): Promise<string>;
 }
 
 export type SaveResult<Problem = DraftProblem> =
@@ -141,6 +151,68 @@ export class LibraryService {
     await this.load();
   }
 
+  // The whole library as stored, for a backup.
+  async snapshot(): Promise<LibrarySnapshot> {
+    return await readLibrarySnapshot((await this.database).db);
+  }
+
+  // Replaces the whole library (locos, consists, photos) with a backup's.
+  // The photos are stored under new names first, then the database is
+  // replaced in one transaction. If anything fails, the new photo files are
+  // deleted again and the library stays exactly as it was; otherwise the old
+  // photo files are deleted. `photos` maps the snapshot's photo names to
+  // their contents.
+  async replaceAll(
+    snapshot: LibrarySnapshot,
+    photos: ReadonlyMap<string, Uint8Array>,
+  ): Promise<void> {
+    const {db} = await this.database;
+    const previous = await readLibrarySnapshot(db);
+    const stored = new Map<string, string>();
+    try {
+      for (const vehicle of [...snapshot.locos, ...snapshot.consists]) {
+        const content =
+          vehicle.photo === null ? undefined : photos.get(vehicle.photo);
+        if (
+          vehicle.photo !== null &&
+          content !== undefined &&
+          !stored.has(vehicle.photo)
+        ) {
+          stored.set(vehicle.photo, await this.photos.write(content));
+        }
+      }
+      const storedPhoto = (photo: string | null) =>
+        photo === null ? null : (stored.get(photo) ?? null);
+      await replaceLibrary(db, {
+        locos: snapshot.locos.map((loco) => ({
+          ...loco,
+          photo: storedPhoto(loco.photo),
+        })),
+        consists: snapshot.consists.map((consist) => ({
+          ...consist,
+          photo: storedPhoto(consist.photo),
+        })),
+        order: snapshot.order,
+      });
+    } catch (error) {
+      for (const name of stored.values()) {
+        this.removePhotoQuietly(name);
+      }
+      throw error;
+    }
+    this.removeAllPhotos(previous);
+    await this.load();
+  }
+
+  // Deletes every loco and consist with their photos.
+  async deleteAll(): Promise<void> {
+    const {db} = await this.database;
+    const previous = await readLibrarySnapshot(db);
+    await deleteLibrary(db);
+    this.removeAllPhotos(previous);
+    await this.load();
+  }
+
   // Moves an entry one place up (-1) or down (+1) in the list.
   async move(ref: VehicleRef, direction: -1 | 1): Promise<void> {
     const order = [...useLibraryStore.getState().order];
@@ -178,6 +250,24 @@ export class LibraryService {
     );
     await reorderVehicles((await this.database).db, sorted);
     await this.load();
+  }
+
+  private removeAllPhotos(snapshot: LibrarySnapshot) {
+    for (const vehicle of [...snapshot.locos, ...snapshot.consists]) {
+      if (vehicle.photo !== null) {
+        this.removePhotoQuietly(vehicle.photo);
+      }
+    }
+  }
+
+  // The database no longer refers to the file; a file left behind only
+  // takes space.
+  private removePhotoQuietly(name: string) {
+    try {
+      this.photos.remove(name);
+    } catch {
+      // Ignored, see above.
+    }
   }
 
   private removeReplacedPhoto(previous: string | null, next: string | null) {

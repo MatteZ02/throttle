@@ -84,4 +84,13 @@ export const filePhotoStore: PhotoStore = {
       file.delete();
     }
   },
+  read: async (name) => {
+    const file = new File(directory(), name);
+    return file.exists ? await file.bytes() : null;
+  },
+  write: async (content) => {
+    const name = newName();
+    await new File(directory(), name).write(content);
+    return name;
+  },
 };

@@ -183,6 +183,8 @@ describe('import plan and applying it', () => {
     const service = new LibraryService(Promise.resolve(libraryDatabase(db)), {
       copy: (name) => name,
       remove: () => undefined,
+      read: async () => null,
+      write: async () => 'written.jpg',
     });
     await service.load();
     const existing = await service.save({

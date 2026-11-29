@@ -31,6 +31,8 @@ const setup = async () => {
     remove: (name) => {
       removed.push(name);
     },
+    read: async () => null,
+    write: async () => 'written.jpg',
   };
   const service = new LibraryService(
     Promise.resolve(libraryDatabase(db)),
