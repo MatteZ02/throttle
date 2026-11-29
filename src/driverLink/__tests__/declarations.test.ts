@@ -80,6 +80,16 @@ describe('hello throttles', () => {
     ]);
   });
 
+  it('declares both throttles in split view', () => {
+    // Split view shows both throttles, so both leads are watched (decided
+    // by the user: both locos driven are sent to Lever).
+    expect(
+      helloThrottles(input({live: {3: live(), 44: live(), 45: live()}})).map(
+        (t) => t.addresses[0],
+      ),
+    ).toEqual([3, 44]);
+  });
+
   it('declares only throttles on screen', () => {
     // On a phone the second throttle is not shown: its locos are not
     // watched, so they are not in the live store.
