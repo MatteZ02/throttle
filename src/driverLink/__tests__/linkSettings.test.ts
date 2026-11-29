@@ -49,6 +49,13 @@ describe('link settings', () => {
     });
   });
 
+  it('shortens a driver name to 20 characters', () => {
+    expect(
+      normalizeLinkSettings({driverName: 'Matti Meikäläinen-Virtanen'})
+        .driverName,
+    ).toBe('Matti Meikäläinen-Vi');
+  });
+
   it('never lets the backoff shrink', () => {
     expect(normalizeLinkSettings({retryMinS: 20, retryMaxS: 5})).toMatchObject({
       retryMinS: 20,

@@ -56,7 +56,9 @@ export const LINK_LIMITS = {
   stateRatePerS: {min: 1, max: 10},
 } as const;
 
-export const MAX_DRIVER_NAME_LENGTH = 40;
+// Enough for a name on Lever's strip (decided by the user); the protocol
+// allows 60.
+export const MAX_DRIVER_NAME_LENGTH = 20;
 
 const whole = (key: keyof typeof LINK_LIMITS) =>
   z
@@ -73,9 +75,10 @@ const linkSettingsSchema = z.looseObject({
   enabled: flag('enabled'),
   host: z.string().max(253).catch(DEFAULT_LINK_SETTINGS.host),
   port: whole('port'),
+  // Shortened rather than dropped if too long.
   driverName: z
     .string()
-    .max(MAX_DRIVER_NAME_LENGTH)
+    .transform((name) => name.slice(0, MAX_DRIVER_NAME_LENGTH))
     .catch(DEFAULT_LINK_SETTINGS.driverName),
   shareLocoInfo: flag('shareLocoInfo'),
   shareLocoState: flag('shareLocoState'),
