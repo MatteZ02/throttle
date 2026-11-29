@@ -28,7 +28,8 @@ module.exports = defineConfig([
   },
   {
     files: ['**/*.ts', '**/*.tsx'],
-    ignores: ['src/theme/**'],
+    // The fake Lever's lines carry colours as protocol data, not UI colours.
+    ignores: ['src/theme/**', 'src/driverLink/testUtils/**'],
     plugins: {'react-native': reactNative},
     rules: {
       'react-native/no-color-literals': 'error',
