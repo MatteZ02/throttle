@@ -29,7 +29,7 @@ UDP using the Z21 LAN protocol. There is no server, backend, accounts or analyti
 | 5 | Consists, Roco export import | code done; consists driven on the z21 start, the user's export imported on the emulator; awaiting user review |
 | 6 | Builds and docs | done; v0.1.0 released (signed APK); installation guides (`docs/install-*.md`), privacy policy and App Store drafts (`docs/app-store.md`) await user review |
 | 7 | UI polish after hardware tests (0.2.x): direction arrows only, address pop-up, vehicle bar and language settings, row-by-row default functions, status in STOP's place, power-off blue, speed slider gradient, power handle drive mode with per-loco acceleration | done; 0.2.1 tested by the user on Android and an iPhone against the z21; next: production builds |
-| 8 | Driver link to Lever (`feat/driver-link` branch, never merged into `release` by Claude): link client, line choice, driver's view strip | phase 1 done (package copied from Lever `298426f`, device id, link settings, pending flag, compatibility tests; zod and expo-crypto checked under Hermes on the emulator); next: phase 2, link client and fake Lever, after the user's go-ahead |
+| 8 | Driver link to Lever (`feat/driver-link` branch, never merged into `release` by Claude): link client, line choice, driver's view strip | phases 1–2 done: package (Lever `298426f`), device id, settings and Settings → Control station, link client, link store, fake Lever (`npm run fake-lever`); tested in Jest and on the emulator against the fake Lever; next: phase 3, line choice, after the user's go-ahead |
 
 Roco app screenshots (`docs/reference/*_phone.PNG`, `*_tablet.PNG`), the spec PDF, a Roco export
 (`docs/reference/z21_layout_import.z21`) and `CLAUDE_CODE_PROMPT.md` exist only locally and are
@@ -79,6 +79,7 @@ npm run typecheck   # tsc --noEmit (strict)
 npm test            # Jest (from Phase 1)
 npx expo run:android   # dev build on emulator/device (needs Android SDK)
 npx expo start --dev-client
+npm run fake-lever     # TEST-ONLY fake Lever for the driver link on UDP 21110 (type help)
 ```
 
 Expo Go **cannot** be used, because UDP needs a native module. Use development builds.
