@@ -486,6 +486,82 @@ const en = {
   } as Record<number | 'unknown', string>,
 
   // Developer connection test screen (Phase 1). Not shown to users.
+  // Settings → Control station (driver link to Lever, docs/driver-link.md).
+  controlStation: {
+    title: 'Control station',
+    settingsButton: 'Control station link',
+    intro:
+      'Throttle can show what the control station (Lever) knows: your line, how the turnouts and signals along it are set, and why a train is held. Throttle sends your driver name and loco data only to the control station, over the layout’s own network.',
+    enabled: 'Link to the control station',
+    enabledDetail:
+      'Off by default. Driving works the same with the link on or off.',
+    host: 'Control station IP address',
+    port: 'Port',
+    driverName: 'Driver name (optional)',
+    driverNameHint: 'Shown on the control station’s strip.',
+    save: 'Save',
+    invalidHost: 'Enter the control station’s IP address.',
+    invalidPort: 'Enter a port from 1 to 65535.',
+    shareSection: 'What to share',
+    share: {
+      locoInfo: {
+        title: 'Loco data',
+        detail:
+          'Name, speed steps, top speed, acceleration and braking of locos in your vehicle list.',
+      },
+      locoState: {
+        title: 'Live state',
+        detail: 'Speed and direction of the locos you drive.',
+      },
+      functions: {
+        title: 'Functions',
+        detail: 'Which functions are on.',
+      },
+    },
+    rememberLines: {
+      title: 'Remember the last line',
+      detail: 'For each loco, consist or address, per layout project.',
+    },
+    advancedSection: 'Advanced',
+    advanced: {
+      helloIntervalS: 'Hello interval (s)',
+      staleAfterS: '“No data” shown after (s)',
+      retryMinS: 'Retry interval from (s)',
+      retryMaxS: 'Retry interval up to (s)',
+      stateRatePerS: 'Live state messages per loco per second',
+    },
+    invalidNumber: (min: number, max: number) =>
+      `Enter a whole number from ${min} to ${max}.`,
+    restoreDefaults: 'Restore defaults',
+    deviceId: 'This phone’s id',
+    noDeviceId: 'None (this build has no random source)',
+    status: 'Status',
+    states: {
+      off: 'Off',
+      noHost: 'Off: no IP address set',
+      noDeviceId: 'Off: this phone has no id',
+      trying: 'No control station answering',
+      socket: 'Could not open the network connection',
+      connected: 'Connected',
+      stale: (seconds: number) => `No data for ${seconds} s`,
+      updateThrottle:
+        'Update needed: this Throttle is older than the control station',
+      updateLever:
+        'Update needed: the control station (Lever) is older than this Throttle',
+      notAllowed: 'The control station does not accept this phone',
+      tooManyClients: 'The control station has too many phones connected',
+    },
+    lever: (version: string) => `Lever ${version}`,
+    project: (name: string, shortId: string) => `Project ${name} (${shortId})`,
+    protocol: (version: string) => `Protocol ${version}`,
+    heard: (seconds: number) => `Last heard ${seconds} s ago`,
+    centralUnit: {
+      connected: 'Its central unit is connected',
+      interrupted: 'Its central-unit connection is interrupted',
+      lost: 'It has lost its central unit',
+    },
+  },
+
   debug: {
     title: 'Connection test',
     host: 'Central unit IP address',

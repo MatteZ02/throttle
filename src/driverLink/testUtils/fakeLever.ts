@@ -143,6 +143,33 @@ export const sampleLineStatus = (
   stale: false,
 });
 
+// A driver view for a loco Lever has a train for (Level 3, held at a
+// signal), or with automatic driving.
+export const sampleDriverView = (
+  address: number,
+  options: {auto?: boolean; controlled?: boolean} = {},
+): DriverView => ({
+  address,
+  train: {
+    id: `train-${address}`,
+    blockName: 'Track 3',
+    stationName: 'olten',
+    directionKnown: true,
+  },
+  freeAhead: 2,
+  endsBy: 'signalAtStop',
+  signalAhead: {name: 'A1', aspect: 'stop', label: 'Seis'},
+  routeAhead: {state: 'setting', toName: 'Sissach'},
+  nearestOccupied: {blocksAhead: 4, address: 44},
+  level: options.auto === true ? 4 : 3,
+  hold: 'signalAtStop',
+  controlled: options.controlled ?? false,
+  ...(options.auto === true
+    ? {auto: {state: 'running', nextStopName: 'Sissach'}}
+    : {}),
+  stale: false,
+});
+
 export class FakeLever {
   readonly instanceId: string;
   sessionId: string;

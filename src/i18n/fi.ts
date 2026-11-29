@@ -470,6 +470,82 @@ export const fi: Strings = {
     unknown: 'Tuntematon keskusyksikkö',
   },
 
+  controlStation: {
+    title: 'Ohjauspaikka',
+    settingsButton: 'Yhteys ohjauspaikkaan',
+    intro:
+      'Throttle voi näyttää, mitä ohjauspaikka (Lever) tietää: linjasi, miten sen vaihteet ja opastimet ovat, ja miksi juna pidätetään. Throttle lähettää kuljettajan nimen ja kaluston tiedot vain ohjauspaikalle radan omassa verkossa.',
+    enabled: 'Yhteys ohjauspaikkaan',
+    enabledDetail:
+      'Oletuksena pois. Ajaminen toimii samoin, oli yhteys päällä tai ei.',
+    host: 'Ohjauspaikan IP-osoite',
+    port: 'Portti',
+    driverName: 'Kuljettajan nimi (vapaaehtoinen)',
+    driverNameHint: 'Näkyy ohjauspaikan junakortilla.',
+    save: 'Tallenna',
+    invalidHost: 'Anna ohjauspaikan IP-osoite.',
+    invalidPort: 'Anna portti väliltä 1–65535.',
+    shareSection: 'Mitä jaetaan',
+    share: {
+      locoInfo: {
+        title: 'Kaluston tiedot',
+        detail:
+          'Kalustoluettelon yksiköiden nimi, nopeusportaat, huippunopeus, kiihtyvyys ja hidastuvuus.',
+      },
+      locoState: {
+        title: 'Ajotila',
+        detail: 'Ajamiesi yksiköiden nopeus ja suunta.',
+      },
+      functions: {
+        title: 'Toiminnot',
+        detail: 'Mitkä toiminnot ovat päällä.',
+      },
+    },
+    rememberLines: {
+      title: 'Muista viimeisin linja',
+      detail:
+        'Kullekin kalustoyksikölle, moniajolle tai osoitteelle, rataprojektikohtaisesti.',
+    },
+    advancedSection: 'Lisäasetukset',
+    advanced: {
+      helloIntervalS: 'Tervehdysväli (s)',
+      staleAfterS: '”Ei tietoja” näytetään (s) jälkeen',
+      retryMinS: 'Uusintayritysten väli alkaen (s)',
+      retryMaxS: 'Uusintayritysten väli enintään (s)',
+      stateRatePerS: 'Ajotilaviestejä yksikköä kohden sekunnissa',
+    },
+    invalidNumber: (min: number, max: number) =>
+      `Anna kokonaisluku väliltä ${min}–${max}.`,
+    restoreDefaults: 'Palauta oletukset',
+    deviceId: 'Tämän puhelimen tunnus',
+    noDeviceId: 'Ei tunnusta (tästä versiosta puuttuu satunnaislukulähde)',
+    status: 'Tila',
+    states: {
+      off: 'Pois',
+      noHost: 'Pois: IP-osoitetta ei ole annettu',
+      noDeviceId: 'Pois: puhelimella ei ole tunnusta',
+      trying: 'Ohjauspaikka ei vastaa',
+      socket: 'Verkkoyhteyttä ei voitu avata',
+      connected: 'Yhdistetty',
+      stale: (seconds: number) => `Ei tietoja ${seconds} s`,
+      updateThrottle:
+        'Päivitys tarpeen: tämä Throttle on ohjauspaikkaa vanhempi',
+      updateLever:
+        'Päivitys tarpeen: ohjauspaikka (Lever) on tätä Throttlea vanhempi',
+      notAllowed: 'Ohjauspaikka ei hyväksy tätä puhelinta',
+      tooManyClients: 'Ohjauspaikkaan on yhdistetty liian monta puhelinta',
+    },
+    lever: (version: string) => `Lever ${version}`,
+    project: (name: string, shortId: string) => `Projekti ${name} (${shortId})`,
+    protocol: (version: string) => `Protokolla ${version}`,
+    heard: (seconds: number) => `Viimeksi kuultu ${seconds} s sitten`,
+    centralUnit: {
+      connected: 'Sen keskusyksikkö on yhdistetty',
+      interrupted: 'Sen yhteys keskusyksikköön on katkonainen',
+      lost: 'Sen yhteys keskusyksikköön on poikki',
+    },
+  },
+
   debug: {
     title: 'Yhteystesti',
     host: 'Keskusyksikön IP-osoite',

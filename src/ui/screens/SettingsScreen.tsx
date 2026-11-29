@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import {DeviceInfo} from '../../connection';
 import {StopMode} from '../../driving/globalStop';
+import {linkStatusLines} from '../../driverLink/linkStatusText';
 import {useConnectionStore} from '../../store/connectionStore';
+import {useLinkStore} from '../../store/linkStore';
 import {
   DRIVE_MODES,
   useSettingsStore,
@@ -60,6 +62,7 @@ export const SettingsScreen = () => {
   const settings = useSettingsStore();
   const connectionState = useConnectionStore((state) => state.state);
   const deviceInfo = useConnectionStore((state) => state.deviceInfo);
+  const linkStatus = useLinkStore((state) => state.status);
   const [host, setHost] = useState(settings.host);
   const [portText, setPortText] = useState(String(settings.port));
 
@@ -269,6 +272,30 @@ export const SettingsScreen = () => {
               settings.update({language});
             },
           ),
+        )}
+
+        {section(
+          strings.controlStation.title,
+          <>
+            <Text style={secondaryStyle}>
+              {
+                linkStatusLines(
+                  linkStatus,
+                  {link: settings.link, deviceId: settings.deviceId},
+                  Date.now(),
+                  strings.controlStation,
+                )[0]
+              }
+            </Text>
+            <AppButton
+              label={strings.controlStation.settingsButton}
+              icon="transit-connection-variant"
+              variant="outline"
+              onPress={() => {
+                router.push('/control-station');
+              }}
+            />
+          </>,
         )}
 
         {section(

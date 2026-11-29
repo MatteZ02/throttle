@@ -9,7 +9,8 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "fake-lever": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fake-lever.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
