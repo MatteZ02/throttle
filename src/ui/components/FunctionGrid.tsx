@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
+import {Pressable, ScrollView} from 'react-native-gesture-handler';
 import {
   FUNCTION_PAGES,
   pageRows,

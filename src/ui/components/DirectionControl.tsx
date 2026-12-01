@@ -1,5 +1,6 @@
 import {ReactNode} from 'react';
-import {Pressable, StyleSheet, View} from 'react-native';
+import {StyleSheet, View} from 'react-native';
+import {Pressable} from 'react-native-gesture-handler';
 import {strings} from '../../strings';
 import {useTheme} from '../../theme';
 import {Icon} from './Icon';

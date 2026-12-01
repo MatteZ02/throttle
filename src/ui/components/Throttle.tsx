@@ -1,6 +1,7 @@
 import {useRouter} from 'expo-router';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
+import {Pressable} from 'react-native-gesture-handler';
 import {useShallow} from 'zustand/react/shallow';
 import {
   CONSIST_MAX_SPEED,

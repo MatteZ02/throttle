@@ -1,5 +1,6 @@
-import {useRef, useState} from 'react';
-import {GestureResponderEvent, StyleSheet, View} from 'react-native';
+import {useState} from 'react';
+import {StyleSheet, View} from 'react-native';
+import {GestureDetector} from 'react-native-gesture-handler';
 import {
   fractionFromHandle,
   handleFromFraction,
@@ -7,6 +8,7 @@ import {
 import {strings} from '../../strings';
 import {useTheme} from '../../theme';
 import {feedback} from '../feedback';
+import {useVerticalDrag} from './useVerticalDrag';
 
 type Props = {
   // -1 full brake … 0 coast … +1 full power.
@@ -28,14 +30,11 @@ export const PowerHandleSlider = ({
 }: Props) => {
   const {colors, radii, minTouchTarget} = useTheme();
   const [height, setHeight] = useState(0);
-  // As in SpeedSlider: pageY of the track's top edge, taken on touch.
-  const top = useRef(0);
-
-  const setFromPageY = (pageY: number) => {
+  const drag = useVerticalDrag((offset) => {
     if (disabled || height <= 0) {
       return;
     }
-    const next = handleFromFraction(1 - (pageY - top.current) / height);
+    const next = handleFromFraction(1 - offset / height);
     if (next !== handle) {
       if (next === 0) {
         // A click into neutral, so coasting can be found without looking.
@@ -43,107 +42,97 @@ export const PowerHandleSlider = ({
       }
       onChange(next);
     }
-  };
-
-  const onGrant = (event: GestureResponderEvent) => {
-    top.current = event.nativeEvent.pageY - event.nativeEvent.locationY;
-    setFromPageY(event.nativeEvent.pageY);
-  };
+  }, !disabled);
 
   const fraction = fractionFromHandle(handle);
   const percent = Math.round(handle * 100);
 
   return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={strings.drive.powerHandle}
-      accessibilityState={{disabled}}
-      accessibilityValue={{
-        min: -100,
-        max: 100,
-        now: percent,
-        text: strings.drive.handleState(percent),
-      }}
-      accessibilityActions={[{name: 'increment'}, {name: 'decrement'}]}
-      onAccessibilityAction={(event) => {
-        if (disabled) {
-          return;
-        }
-        const step =
-          event.nativeEvent.actionName === 'increment'
-            ? ACCESSIBILITY_STEP
-            : -ACCESSIBILITY_STEP;
-        const next = Math.round((handle + step) * 10) / 10;
-        onChange(Math.min(1, Math.max(-1, next)));
-      }}
-      onLayout={(event) => {
-        setHeight(event.nativeEvent.layout.height);
-      }}
-      onStartShouldSetResponder={() => !disabled}
-      onMoveShouldSetResponder={() => !disabled}
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={onGrant}
-      onResponderMove={(event) => {
-        setFromPageY(event.nativeEvent.pageY);
-      }}
-      style={[
-        styles.track,
-        {
-          minWidth: minTouchTarget * 1.5,
-          borderRadius: radii.lg,
-          backgroundColor: colors.throttleTrack,
-          borderColor: colors.border,
-          opacity: disabled ? 0.5 : 1,
-        },
-      ]}
-    >
-      {/* Power: from the centre up, revealing a gradient over the top half. */}
-      {handle > 0 && (
-        <View
-          pointerEvents="none"
-          style={[styles.power, {height: `${(fraction - 0.5) * 100}%`}]}
-        >
+    <GestureDetector gesture={drag}>
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={strings.drive.powerHandle}
+        accessibilityState={{disabled}}
+        accessibilityValue={{
+          min: -100,
+          max: 100,
+          now: percent,
+          text: strings.drive.handleState(percent),
+        }}
+        accessibilityActions={[{name: 'increment'}, {name: 'decrement'}]}
+        onAccessibilityAction={(event) => {
+          if (disabled) {
+            return;
+          }
+          const step =
+            event.nativeEvent.actionName === 'increment'
+              ? ACCESSIBILITY_STEP
+              : -ACCESSIBILITY_STEP;
+          const next = Math.round((handle + step) * 10) / 10;
+          onChange(Math.min(1, Math.max(-1, next)));
+        }}
+        onLayout={(event) => {
+          setHeight(event.nativeEvent.layout.height);
+        }}
+        style={[
+          styles.track,
+          {
+            minWidth: minTouchTarget * 1.5,
+            borderRadius: radii.lg,
+            backgroundColor: colors.throttleTrack,
+            borderColor: colors.border,
+            opacity: disabled ? 0.5 : 1,
+          },
+        ]}
+      >
+        {/* Power: from the centre up, revealing a gradient over the top half. */}
+        {handle > 0 && (
           <View
+            pointerEvents="none"
+            style={[styles.power, {height: `${(fraction - 0.5) * 100}%`}]}
+          >
+            <View
+              style={[
+                styles.gradient,
+                {
+                  height: height / 2,
+                  backgroundImage: `linear-gradient(to top, ${colors.throttleFillLow}, ${colors.throttleFillMid}, ${colors.throttleFillHigh})`,
+                },
+              ]}
+            />
+          </View>
+        )}
+        {/* Brake: from the centre down. */}
+        {handle < 0 && (
+          <View
+            pointerEvents="none"
             style={[
-              styles.gradient,
+              styles.brake,
               {
-                height: height / 2,
-                backgroundImage: `linear-gradient(to top, ${colors.throttleFillLow}, ${colors.throttleFillMid}, ${colors.throttleFillHigh})`,
+                height: `${(0.5 - fraction) * 100}%`,
+                backgroundColor: colors.throttleBrake,
               },
             ]}
           />
-        </View>
-      )}
-      {/* Brake: from the centre down. */}
-      {handle < 0 && (
+        )}
+        {/* The coast mark across the centre. */}
+        <View
+          pointerEvents="none"
+          style={[styles.centre, {backgroundColor: colors.border}]}
+        />
         <View
           pointerEvents="none"
           style={[
-            styles.brake,
+            styles.thumb,
             {
-              height: `${(0.5 - fraction) * 100}%`,
-              backgroundColor: colors.throttleBrake,
+              bottom: `${fraction * 100}%`,
+              backgroundColor: colors.throttleThumb,
             },
           ]}
         />
-      )}
-      {/* The coast mark across the centre. */}
-      <View
-        pointerEvents="none"
-        style={[styles.centre, {backgroundColor: colors.border}]}
-      />
-      <View
-        pointerEvents="none"
-        style={[
-          styles.thumb,
-          {
-            bottom: `${fraction * 100}%`,
-            backgroundColor: colors.throttleThumb,
-          },
-        ]}
-      />
-    </View>
+      </View>
+    </GestureDetector>
   );
 };
 

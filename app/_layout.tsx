@@ -1,5 +1,7 @@
 import {Stack} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
+import {StyleSheet} from 'react-native';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {useSettingsStore} from '../src/store/settingsStore';
 import {resolveLanguage, setLanguage, systemLocales} from '../src/strings';
@@ -19,21 +21,31 @@ const RootLayout = () => {
   const language = resolveLanguage(languageSetting, systemLocales());
   // Before the screens render, so they read the right texts.
   setLanguage(language);
+  // The gesture handler root lets the driving controls take touches
+  // independently (multi-touch: two throttles at once).
   return (
-    <SafeAreaProvider>
-      <AppServicesProvider>
-        <Stack
-          // A new language redraws every screen (and returns to the menu).
-          key={language}
-          screenOptions={{
-            headerShown: false,
-            contentStyle: {backgroundColor: colors.background},
-          }}
-        />
-        <StatusBar style="auto" />
-      </AppServicesProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <AppServicesProvider>
+          <Stack
+            // A new language redraws every screen (and returns to the menu).
+            key={language}
+            screenOptions={{
+              headerShown: false,
+              contentStyle: {backgroundColor: colors.background},
+            }}
+          />
+          <StatusBar style="auto" />
+        </AppServicesProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 };
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});
 
 export default RootLayout;

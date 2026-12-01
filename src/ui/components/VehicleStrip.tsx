@@ -1,4 +1,5 @@
-import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
+import {StyleSheet, View} from 'react-native';
+import {Pressable, ScrollView} from 'react-native-gesture-handler';
 import {strings} from '../../strings';
 import {useTheme} from '../../theme';
 import {Icon} from './Icon';

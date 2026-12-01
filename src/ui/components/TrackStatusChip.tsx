@@ -1,4 +1,5 @@
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
+import {Pressable} from 'react-native-gesture-handler';
 import {TrackStatus} from '../../connection';
 import {useConnectionStore} from '../../store/connectionStore';
 import {useSettingsStore} from '../../store/settingsStore';

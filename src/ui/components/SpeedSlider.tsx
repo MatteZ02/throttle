@@ -1,8 +1,10 @@
-import {useRef, useState} from 'react';
-import {GestureResponderEvent, StyleSheet, View} from 'react-native';
+import {useState} from 'react';
+import {StyleSheet, View} from 'react-native';
+import {GestureDetector} from 'react-native-gesture-handler';
 import {sliderSpeed} from '../../driving/sliderSpeed';
 import {strings} from '../../strings';
 import {useTheme} from '../../theme';
+import {useVerticalDrag} from './useVerticalDrag';
 
 type Props = {
   value: number;
@@ -22,94 +24,76 @@ export const SpeedSlider = ({
 }: Props) => {
   const {colors, radii, minTouchTarget} = useTheme();
   const [height, setHeight] = useState(0);
-  // Screen position (pageY) of the track's top edge, taken when the touch
-  // starts. Moves are measured with pageY: once the finger leaves the track,
-  // locationY is not reliable on Android, and stopping must always work.
-  const top = useRef(0);
-
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
 
-  const setFromPageY = (pageY: number) => {
+  const drag = useVerticalDrag((offset) => {
     if (disabled) {
       return;
     }
-    const speed = sliderSpeed(pageY - top.current, height, max);
+    const speed = sliderSpeed(offset, height, max);
     if (speed !== value) {
       onChange(speed);
     }
-  };
-
-  const onGrant = (event: GestureResponderEvent) => {
-    top.current = event.nativeEvent.pageY - event.nativeEvent.locationY;
-    setFromPageY(event.nativeEvent.pageY);
-  };
+  }, !disabled);
 
   return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={strings.drive.speed}
-      accessibilityState={{disabled}}
-      accessibilityValue={{min: 0, max, now: value}}
-      accessibilityActions={[{name: 'increment'}, {name: 'decrement'}]}
-      onAccessibilityAction={(event) => {
-        if (disabled) {
-          return;
-        }
-        const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;
-        onChange(Math.min(max, Math.max(0, value + step)));
-      }}
-      onLayout={(event) => {
-        setHeight(event.nativeEvent.layout.height);
-      }}
-      onStartShouldSetResponder={() => !disabled}
-      onMoveShouldSetResponder={() => !disabled}
-      // Keep the gesture even if a parent would like to scroll.
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={onGrant}
-      onResponderMove={(event) => {
-        setFromPageY(event.nativeEvent.pageY);
-      }}
-      style={[
-        styles.track,
-        {
-          minWidth: minTouchTarget * 1.5,
-          borderRadius: radii.lg,
-          backgroundColor: colors.throttleTrack,
-          borderColor: colors.border,
-          opacity: disabled ? 0.5 : 1,
-        },
-      ]}
-    >
-      {/* Children ignore touches, so locationY is always relative to the
-          track itself. */}
-      {/* The gradient spans the whole track and the fill reveals it, so a
-          speed always has the same colour: green low, red near full. */}
+    <GestureDetector gesture={drag}>
       <View
-        pointerEvents="none"
-        style={[styles.fill, {height: `${fraction * 100}%`}]}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={strings.drive.speed}
+        accessibilityState={{disabled}}
+        accessibilityValue={{min: 0, max, now: value}}
+        accessibilityActions={[{name: 'increment'}, {name: 'decrement'}]}
+        onAccessibilityAction={(event) => {
+          if (disabled) {
+            return;
+          }
+          const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;
+          onChange(Math.min(max, Math.max(0, value + step)));
+        }}
+        onLayout={(event) => {
+          setHeight(event.nativeEvent.layout.height);
+        }}
+        style={[
+          styles.track,
+          {
+            minWidth: minTouchTarget * 1.5,
+            borderRadius: radii.lg,
+            backgroundColor: colors.throttleTrack,
+            borderColor: colors.border,
+            opacity: disabled ? 0.5 : 1,
+          },
+        ]}
       >
+        {/* The gradient spans the whole track and the fill reveals it, so a
+          speed always has the same colour: green low, red near full. */}
         <View
+          pointerEvents="none"
+          style={[styles.fill, {height: `${fraction * 100}%`}]}
+        >
+          <View
+            style={[
+              styles.gradient,
+              {
+                height,
+                backgroundImage: `linear-gradient(to top, ${colors.throttleFillLow}, ${colors.throttleFillMid}, ${colors.throttleFillHigh})`,
+              },
+            ]}
+          />
+        </View>
+        <View
+          pointerEvents="none"
           style={[
-            styles.gradient,
+            styles.thumb,
             {
-              height,
-              backgroundImage: `linear-gradient(to top, ${colors.throttleFillLow}, ${colors.throttleFillMid}, ${colors.throttleFillHigh})`,
+              bottom: `${fraction * 100}%`,
+              backgroundColor: colors.throttleThumb,
             },
           ]}
         />
       </View>
-      <View
-        pointerEvents="none"
-        style={[
-          styles.thumb,
-          {
-            bottom: `${fraction * 100}%`,
-            backgroundColor: colors.throttleThumb,
-          },
-        ]}
-      />
-    </View>
+    </GestureDetector>
   );
 };
 
