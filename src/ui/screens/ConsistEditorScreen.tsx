@@ -10,6 +10,7 @@ import {
   Switch,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {MAX_SPEED_OFFSET} from '../../consist/consistMath';
@@ -28,6 +29,7 @@ import {FormField} from '../components/FormField';
 import {Icon, IconName} from '../components/Icon';
 import {LocoPhoto} from '../components/LocoPhoto';
 import {ScreenFrame} from '../components/ScreenFrame';
+import {editorPhotoMaxWidth} from '../layout';
 
 const emptyForm = (): ConsistDraft => ({name: '', photo: null, members: []});
 
@@ -35,6 +37,7 @@ const emptyForm = (): ConsistDraft => ({name: '', photo: null, members: []});
 // the locos in train order, each with its direction and speed difference.
 export const ConsistEditorScreen = () => {
   const {colors, spacing, fontSizes} = useTheme();
+  const photoMaxWidth = editorPhotoMaxWidth(useWindowDimensions().height);
   const router = useRouter();
   const {library} = useServices();
   const params = useLocalSearchParams<{id: string}>();
@@ -221,7 +224,10 @@ export const ConsistEditorScreen = () => {
         contentContainerStyle={{padding: spacing.md, gap: spacing.lg}}
       >
         <View style={{gap: spacing.sm}}>
-          <LocoPhoto photo={form.photo ?? leadLoco?.photo ?? null} />
+          <LocoPhoto
+            photo={form.photo ?? leadLoco?.photo ?? null}
+            style={[styles.photo, {maxWidth: photoMaxWidth}]}
+          />
           <View style={[styles.row, {gap: spacing.sm}]}>
             <AppButton
               label={strings.editor.takePhoto}
@@ -699,6 +705,10 @@ const MemberPicker = ({
 };
 
 const styles = StyleSheet.create({
+  photo: {
+    width: '100%',
+    alignSelf: 'center',
+  },
   row: {
     flexDirection: 'row',
   },

@@ -9,6 +9,19 @@ export const throttleCount = (
 ): 1 | 2 =>
   windowWidth >= SPLIT_MIN_WIDTH && windowWidth > windowHeight ? 2 : 1;
 
+// The photo in the loco and consist editors: full width on phones in
+// portrait, but at most this wide (dp), and at most EDITOR_PHOTO_HEIGHT_SHARE
+// of the window height tall, so it stays a preview on tablets and in
+// landscape. Photos are 16:9.
+export const EDITOR_PHOTO_MAX_WIDTH = 400;
+const EDITOR_PHOTO_HEIGHT_SHARE = 0.3;
+
+export const editorPhotoMaxWidth = (windowHeight: number): number =>
+  Math.min(
+    EDITOR_PHOTO_MAX_WIDTH,
+    Math.round((windowHeight * EDITOR_PHOTO_HEIGHT_SHARE * 16) / 9),
+  );
+
 // Function buttons grow with the space up to this height (dp), so they do
 // not become tall slabs on tablets in portrait.
 export const MAX_FUNCTION_ROW_HEIGHT = 96;

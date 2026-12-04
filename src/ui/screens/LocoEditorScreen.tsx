@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {convertSpeedTimes} from '../../consist/speedMatch';
 import {defaultFunctions, nextFreeNumber} from '../../library/functionSlots';
@@ -33,6 +34,7 @@ import {FunctionEditor} from '../components/FunctionEditor';
 import {FunctionGrid} from '../components/FunctionGrid';
 import {LocoPhoto} from '../components/LocoPhoto';
 import {ScreenFrame} from '../components/ScreenFrame';
+import {editorPhotoMaxWidth} from '../layout';
 import {SpeedTimeRow, SpeedTimeTable} from '../components/SpeedTimeTable';
 
 type Tab = 'data' | 'functions' | 'traction';
@@ -124,6 +126,7 @@ const STEP_OPTIONS: {value: SpeedSteps; label: string}[] = [
 // and a Functions tab laid out like the drive screen.
 export const LocoEditorScreen = () => {
   const {colors, spacing, fontSizes, minTouchTarget} = useTheme();
+  const photoMaxWidth = editorPhotoMaxWidth(useWindowDimensions().height);
   const router = useRouter();
   const {library} = useServices();
   const params = useLocalSearchParams<{id: string}>();
@@ -365,6 +368,7 @@ export const LocoEditorScreen = () => {
             <LocoPhoto
               photo={form.photo}
               address={toNumber(form.address) || undefined}
+              style={[styles.photo, {maxWidth: photoMaxWidth}]}
             />
             <View style={[styles.row, {gap: spacing.sm}]}>
               <AppButton
@@ -683,6 +687,10 @@ export const LocoEditorScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  photo: {
+    width: '100%',
+    alignSelf: 'center',
+  },
   tabs: {
     flexDirection: 'row',
   },

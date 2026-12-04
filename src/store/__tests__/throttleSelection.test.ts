@@ -1,4 +1,6 @@
 import {
+  EDITOR_PHOTO_MAX_WIDTH,
+  editorPhotoMaxWidth,
   functionPagesPerView,
   MAX_FUNCTION_ROW_HEIGHT,
   SPLIT_MIN_WIDTH,
@@ -91,6 +93,13 @@ describe('settings migration', () => {
 });
 
 describe('layout', () => {
+  it('keeps the editor photo a preview on tablets and in landscape', () => {
+    // A tablet in portrait: the width cap.
+    expect(editorPhotoMaxWidth(1180)).toBe(EDITOR_PHOTO_MAX_WIDTH);
+    // A phone in landscape: 30 % of the height tall, at 16:9.
+    expect(editorPhotoMaxWidth(405)).toBe(216);
+  });
+
   it('splits only on wide screens in landscape', () => {
     expect(throttleCount(390, 844)).toBe(1); // phone portrait
     expect(throttleCount(932, 430)).toBe(1); // largest phones in landscape
