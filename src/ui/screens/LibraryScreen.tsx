@@ -13,6 +13,7 @@ import {VehicleRef} from '../../library/types';
 import {useLibraryStore} from '../../store/libraryStore';
 import {
   chooseAddressToDrive,
+  useThrottleAddress,
   useThrottleSelection,
 } from '../../store/settingsStore';
 import {isThrottleIndex, ThrottleIndex} from '../../store/throttleSelection';
@@ -68,9 +69,11 @@ export const LibraryScreen = () => {
   const [arranging, setArranging] = useState(false);
   const [addressPicker, setAddressPicker] = useState(false);
   const selection = useThrottleSelection(throttle);
-  // The address picker starts from the throttle's plain address, if any.
-  const pickerAddress = selection.kind === 'address' ? selection.address : 3;
-  const pickerSteps = selection.kind === 'address' ? selection.speedSteps : 128;
+  const lastAddress = useThrottleAddress(throttle);
+  // The address picker starts from the throttle's plain address, or the one
+  // it drove last.
+  const {address: pickerAddress, speedSteps: pickerSteps} =
+    selection.kind === 'address' ? selection : lastAddress;
 
   const entries = useMemo(
     () =>

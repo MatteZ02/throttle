@@ -21,6 +21,20 @@ export const DEFAULT_THROTTLES: ThrottleSelection[] = [
   {kind: 'none'},
 ];
 
+// The plain address each throttle last drove, so that "Drive by address"
+// starts from it again after the throttle drove something else.
+export type AddressChoice = {address: number; speedSteps: SpeedSteps};
+
+export const DEFAULT_ADDRESS: AddressChoice = {
+  address: 3,
+  speedSteps: DEFAULT_SPEED_STEPS,
+};
+
+export const DEFAULT_THROTTLE_ADDRESSES: AddressChoice[] = [
+  DEFAULT_ADDRESS,
+  DEFAULT_ADDRESS,
+];
+
 export const isThrottleIndex = (value: number): value is ThrottleIndex =>
   value === 0 || value === 1;
 

@@ -177,6 +177,10 @@ const settings = (overrides: Partial<Settings> = {}): Settings => ({
   stopMode: 'powerOff',
   throttles: [{kind: 'address', address: 3, speedSteps: 128}, {kind: 'none'}],
   recent: [],
+  throttleAddresses: [
+    {address: 3, speedSteps: 128},
+    {address: 3, speedSteps: 128},
+  ],
   vehicleBar: 'all',
   driveMode: 'speed',
   language: 'system',
@@ -460,7 +464,12 @@ describe('restore', () => {
       throttles: [{kind: 'library', locoId: dv12}, {kind: 'none'}],
       recent: [
         {kind: 'loco', id: dv12},
+        {kind: 'address', address: 44, speedSteps: 28},
         {kind: 'loco', id: 999},
+      ],
+      throttleAddresses: [
+        {address: 44, speedSteps: 28},
+        {address: 5, speedSteps: 128},
       ],
     });
     const bytes = await makeBackup(service, photos, backedUp);
@@ -482,10 +491,13 @@ describe('restore', () => {
       restored.access,
     );
     expect(result.settingsRestored).toBe(true);
-    // A vehicle the library does not have is dropped.
+    // A vehicle the library does not have is dropped; plain addresses stay.
     expect(restored.get()).toEqual({
       ...backedUp,
-      recent: [{kind: 'loco', id: dv12}],
+      recent: [
+        {kind: 'loco', id: dv12},
+        {kind: 'address', address: 44, speedSteps: 28},
+      ],
     });
   });
 
@@ -507,7 +519,10 @@ describe('restore', () => {
             {kind: 'library', locoId: 1},
             {kind: 'address', address: 3, speedSteps: 128},
           ],
-          recent: [{kind: 'loco', id: 1}],
+          recent: [
+            {kind: 'loco', id: 1},
+            {kind: 'address', address: 3, speedSteps: 128},
+          ],
         },
         before,
         after,
@@ -517,7 +532,7 @@ describe('restore', () => {
         {kind: 'none'},
         {kind: 'address', address: 3, speedSteps: 128},
       ],
-      recent: [],
+      recent: [{kind: 'address', address: 3, speedSteps: 128}],
     });
   });
 });

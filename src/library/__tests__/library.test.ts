@@ -231,6 +231,18 @@ describe('recent vehicles', () => {
     expect(withRecent(many, loco(99))[0]).toEqual(loco(99));
   });
 
+  it('keeps one entry per plain address, with its latest speed steps', () => {
+    const address = (number: number, speedSteps: 14 | 28 | 128 = 128) => ({
+      kind: 'address' as const,
+      address: number,
+      speedSteps,
+    });
+    expect(
+      withRecent([address(3), loco(3), address(5)], address(3, 28)),
+    ).toEqual([address(3, 28), loco(3), address(5)]);
+    expect(withoutRecent([address(4), loco(4)], loco(4))).toEqual([address(4)]);
+  });
+
   it('forgets deleted entries', () => {
     expect(withoutRecent([loco(4), consist(4), loco(6)], loco(4))).toEqual([
       consist(4),

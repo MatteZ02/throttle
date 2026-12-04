@@ -2,11 +2,14 @@ import type {SQLiteStorage} from 'expo-sqlite/kv-store';
 import {create} from 'zustand';
 import {createJSONStorage, persist, StateStorage} from 'zustand/middleware';
 import {DEFAULT_STOP_MODE, StopMode} from '../driving/globalStop';
-import {withoutRecent, withRecent} from '../library/recent';
+import {RecentEntry, withoutRecent, withRecent} from '../library/recent';
 import {VehicleRef} from '../library/types';
 import {SpeedSteps, Z21_DEFAULT_PORT} from '../protocol';
 import {LanguageSetting} from '../strings';
 import {
+  AddressChoice,
+  DEFAULT_ADDRESS,
+  DEFAULT_THROTTLE_ADDRESSES,
   DEFAULT_THROTTLES,
   migrateSettings,
   ThrottleIndex,
@@ -29,8 +32,11 @@ export type Settings = {
   stopMode: StopMode;
   // What each throttle drives (index: ThrottleIndex).
   throttles: ThrottleSelection[];
-  // Locos and consists driven recently, latest first (quick-switch strip).
-  recent: VehicleRef[];
+  // Locos, consists and plain addresses driven recently, latest first
+  // (quick-switch strip).
+  recent: RecentEntry[];
+  // The plain address each throttle last drove (index: ThrottleIndex).
+  throttleAddresses: AddressChoice[];
   // What the strip below the throttle shows.
   vehicleBar: VehicleBarMode;
   // What the throttle slider does.
@@ -102,6 +108,7 @@ export const useSettingsStore = create<SettingsStore>()(
       stopMode: DEFAULT_STOP_MODE,
       throttles: DEFAULT_THROTTLES,
       recent: [],
+      throttleAddresses: DEFAULT_THROTTLE_ADDRESSES,
       vehicleBar: 'all',
       driveMode: 'speed',
       language: 'system',
@@ -145,19 +152,33 @@ export const chooseVehicleToDrive = (
   });
 };
 
-// Puts a plain address (not in the library) on a throttle.
+// The plain address a throttle last drove, where "Drive by address" starts.
+export const useThrottleAddress = (index: ThrottleIndex): AddressChoice =>
+  useSettingsStore(
+    (state) => state.throttleAddresses[index] ?? DEFAULT_ADDRESS,
+  );
+
+// Puts a plain address (not in the library) on a throttle, remembers it for
+// that throttle and as recently driven.
 export const chooseAddressToDrive = (
   index: ThrottleIndex,
   address: number,
   speedSteps: SpeedSteps,
 ): void => {
   const settings = useSettingsStore.getState();
+  const throttleAddresses = DEFAULT_THROTTLE_ADDRESSES.map((fallback, i) =>
+    i === index
+      ? {address, speedSteps}
+      : (settings.throttleAddresses[i] ?? fallback),
+  );
   settings.update({
     throttles: withSelection(settings.throttles, index, {
       kind: 'address',
       address,
       speedSteps,
     }),
+    recent: withRecent(settings.recent, {kind: 'address', address, speedSteps}),
+    throttleAddresses,
   });
 };
 

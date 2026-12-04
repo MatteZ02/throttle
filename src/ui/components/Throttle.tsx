@@ -9,6 +9,7 @@ import {
   memberDrive,
 } from '../../consist/consistMath';
 import {defaultFunctions} from '../../library/functionSlots';
+import {RecentEntry} from '../../library/recent';
 import {shownSpeed} from '../../library/speedDisplay';
 import {
   DEFAULT_ACCELERATION,
@@ -16,7 +17,6 @@ import {
   DEFAULT_MAX_SPEED,
   Loco,
   SpeedTime,
-  VehicleRef,
 } from '../../library/types';
 import {maxSpeedStep, SpeedSteps} from '../../protocol';
 import {useConnectionStore} from '../../store/connectionStore';
@@ -68,7 +68,11 @@ type DriveTarget = {
   members: DriveMember[];
 };
 
-const refKey = (ref: VehicleRef) => `${ref.kind}-${ref.id}`;
+// Same keys as DriveTarget.key, so the strip underlines what is driven.
+const entryKey = (entry: RecentEntry) =>
+  entry.kind === 'address'
+    ? `address-${entry.address}`
+    : `${entry.kind}-${entry.id}`;
 
 type Props = {
   index: ThrottleIndex;
@@ -87,8 +91,9 @@ export const Throttle = ({index}: Props) => {
   const recent = useSettingsStore((state) => state.recent);
   const vehicleBar = useSettingsStore((state) => state.vehicleBar);
   const order = useLibraryStore((state) => state.order);
-  // The bottom strip: recently driven first, or the whole vehicle list.
-  const barRefs = vehicleBar === 'all' ? order : recent;
+  // The bottom strip: recently driven first (plain addresses too), or the
+  // whole vehicle list.
+  const barRefs: RecentEntry[] = vehicleBar === 'all' ? order : recent;
   const [addressPicker, setAddressPicker] = useState(false);
 
   const target = useMemo((): DriveTarget | null => {
@@ -165,13 +170,23 @@ export const Throttle = ({index}: Props) => {
   const barItems = useMemo(
     () =>
       barRefs.flatMap((ref): StripItem[] => {
+        if (ref.kind === 'address') {
+          return [
+            {
+              key: entryKey(ref),
+              name: strings.drive.addressOnly(ref.address),
+              photo: null,
+              address: ref.address,
+            },
+          ];
+        }
         if (ref.kind === 'loco') {
           const loco = locos.find((entry) => entry.id === ref.id);
           return loco === undefined
             ? []
             : [
                 {
-                  key: refKey(ref),
+                  key: entryKey(ref),
                   name: loco.name,
                   photo: loco.photo,
                   address: loco.address,
@@ -187,7 +202,7 @@ export const Throttle = ({index}: Props) => {
         );
         return [
           {
-            key: refKey(ref),
+            key: entryKey(ref),
             name: consist.name,
             photo: consist.photo ?? lead?.photo ?? null,
             address: lead?.address,
@@ -264,8 +279,10 @@ export const Throttle = ({index}: Props) => {
         items={barItems}
         currentKey={target === null ? null : target.key}
         onPick={(key) => {
-          const ref = barRefs.find((entry) => refKey(entry) === key);
-          if (ref !== undefined) {
+          const ref = barRefs.find((entry) => entryKey(entry) === key);
+          if (ref?.kind === 'address') {
+            chooseAddressToDrive(index, ref.address, ref.speedSteps);
+          } else if (ref !== undefined) {
             pickVehicle(index, ref);
           }
         }}

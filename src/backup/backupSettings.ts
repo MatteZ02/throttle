@@ -1,6 +1,7 @@
 import {StopMode} from '../driving/globalStop';
 import {LibrarySnapshot} from '../db/librarySnapshot';
-import {sameVehicle, VehicleRef} from '../library/types';
+import {RecentEntry, sameRecent} from '../library/recent';
+import {VehicleRef} from '../library/types';
 import {
   DRIVE_MODES,
   Settings,
@@ -8,6 +9,7 @@ import {
   VEHICLE_BAR_MODES,
 } from '../store/settingsStore';
 import {
+  AddressChoice,
   migrateSettings,
   selectionRef,
   THROTTLE_COUNT,
@@ -42,6 +44,22 @@ const toRef = (value: unknown): VehicleRef | null =>
     ? {kind: value.kind, id: value.id}
     : null;
 
+const isSpeedSteps = (value: unknown): value is 14 | 28 | 128 =>
+  value === 14 || value === 28 || value === 128;
+
+const toAddress = (value: unknown): AddressChoice | null =>
+  isRecord(value) && isId(value.address) && isSpeedSteps(value.speedSteps)
+    ? {address: value.address, speedSteps: value.speedSteps}
+    : null;
+
+const toRecent = (value: unknown): RecentEntry | null => {
+  if (isRecord(value) && value.kind === 'address') {
+    const choice = toAddress(value);
+    return choice === null ? null : {kind: 'address', ...choice};
+  }
+  return toRef(value);
+};
+
 const toSelection = (value: unknown): ThrottleSelection | null => {
   if (!isRecord(value)) {
     return null;
@@ -55,17 +73,10 @@ const toSelection = (value: unknown): ThrottleSelection | null => {
       return isId(value.consistId)
         ? {kind: 'consist', consistId: value.consistId}
         : null;
-    case 'address':
-      return isId(value.address) &&
-        (value.speedSteps === 14 ||
-          value.speedSteps === 28 ||
-          value.speedSteps === 128)
-        ? {
-            kind: 'address',
-            address: value.address,
-            speedSteps: value.speedSteps,
-          }
-        : null;
+    case 'address': {
+      const choice = toAddress(value);
+      return choice === null ? null : {kind: 'address', ...choice};
+    }
     case 'none':
       return {kind: 'none'};
     default:
@@ -94,7 +105,12 @@ export const restoredSettings = (
   const throttles = Array.isArray(state.throttles)
     ? state.throttles.map(toSelection)
     : [];
-  const recent = Array.isArray(state.recent) ? state.recent.map(toRef) : null;
+  const recent = Array.isArray(state.recent)
+    ? state.recent.map(toRecent)
+    : null;
+  const throttleAddresses = Array.isArray(state.throttleAddresses)
+    ? state.throttleAddresses.map(toAddress)
+    : [];
   return {
     host:
       typeof state.host === 'string' && state.host.trim() !== ''
@@ -114,6 +130,11 @@ export const restoredSettings = (
         ? throttles
         : current.throttles,
     recent: recent?.every((ref) => ref !== null) ? recent : current.recent,
+    throttleAddresses:
+      throttleAddresses.length === THROTTLE_COUNT &&
+      throttleAddresses.every((choice) => choice !== null)
+        ? throttleAddresses
+        : current.throttleAddresses,
     vehicleBar: oneOf(state.vehicleBar, VEHICLE_BAR_MODES, current.vehicleBar),
     driveMode: oneOf(state.driveMode, DRIVE_MODES, current.driveMode),
     language: oneOf(
@@ -158,7 +179,10 @@ export const keepMatchingVehicles = (
       ? selection
       : {kind: 'none'};
   }),
-  recent: settings.recent.filter((ref) => sameEntry(ref, before, after)),
+  // Plain addresses do not depend on the library.
+  recent: settings.recent.filter(
+    (entry) => entry.kind === 'address' || sameEntry(entry, before, after),
+  ),
 });
 
 // After restoring settings with the library: drops references to vehicles
@@ -177,9 +201,9 @@ export const keepExistingVehicles = (
       return ref === null || exists(ref) ? selection : {kind: 'none'};
     }),
     recent: settings.recent.filter(
-      (ref, index, all) =>
-        exists(ref) &&
-        all.findIndex((other) => sameVehicle(other, ref)) === index,
+      (entry, index, all) =>
+        (entry.kind === 'address' || exists(entry)) &&
+        all.findIndex((other) => sameRecent(other, entry)) === index,
     ),
   };
 };
