@@ -241,7 +241,8 @@ paths (see `docs/development.md`). Emulator AVD: `Medium_Phone_API_37.0` (x86_64
 - Prettier: single quotes, semicolons, `bracketSpacing: false`, 2 spaces, LF line endings
   (enforced by `.gitattributes`). ESLint `import/order` with no blank lines between groups.
 - Accessibility: large touch targets, respect system font size (do not disable font scaling).
-  Dark and light mode, portrait and landscape.
+  Dark and light mode. Phones are portrait only, tablets (smallest width ≥ 600 dp, iPad)
+  turn freely (decided by the user; `plugins/withPhonePortrait.js`).
 
 **Git:** small logical commits, directly on `release` (see Branches). Do not push or
 open PRs unless asked. Never commit keystores or signing keys (`*.jks`, `*.p12`, … are
