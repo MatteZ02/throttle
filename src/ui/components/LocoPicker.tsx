@@ -99,7 +99,6 @@ export const LocoPicker = ({
                 }
               }}
               maxLength={5}
-              selectTextOnFocus
               style={[
                 styles.input,
                 {
