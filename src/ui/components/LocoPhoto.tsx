@@ -46,6 +46,10 @@ export const LocoPhoto = ({photo, address, style}: Props) => {
       fontSizes.display * 1.5,
       size.height * 0.8,
     );
+    // While the frame is squeezed (e.g. for a moment when the phone turns),
+    // the sizes can come out at zero or below; Android's text layout throws
+    // on a font size that is not positive, so nothing is drawn then.
+    const fits = fontSize >= 1;
     return (
       <View
         accessible
@@ -56,7 +60,7 @@ export const LocoPhoto = ({photo, address, style}: Props) => {
         }}
         style={[styles.placeholder, {gap, paddingHorizontal: spacing.sm}]}
       >
-        {size.width > 0 && (
+        {fits && (
           <>
             {address !== undefined && (
               <Text
