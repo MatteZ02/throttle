@@ -526,6 +526,19 @@ describe('locos', () => {
     manager.setFunction(3, 0, true);
     expect(current().takeSent()).toEqual(['0A 00 40 00 E4 F8 00 03 40 5F']);
   });
+
+  it('resends function commands in one datagram with a request for the loco state', async () => {
+    const {manager, current} = await connected();
+    manager.watchLocos([3]);
+    current().takeSent();
+    manager.resendFunctions(3, [
+      {index: 1, on: true},
+      {index: 0, on: false},
+    ]);
+    expect(current().takeSent()).toEqual([
+      '0A 00 40 00 E4 F8 00 03 41 5E 0A 00 40 00 E4 F8 00 03 00 1F 09 00 40 00 E3 F0 00 03 10',
+    ]);
+  });
 });
 
 describe('emergency stop safety', () => {

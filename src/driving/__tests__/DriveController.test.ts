@@ -7,6 +7,8 @@ import {
   DRIVE_RESEND_ATTEMPTS,
   DriveConnection,
   DriveController,
+  FUNCTION_CONFIRM_MS,
+  FUNCTION_RESEND_ATTEMPTS,
 } from '../DriveController';
 import {STOP_DOUBLE_TAP_WINDOW_MS} from '../globalStop';
 import {LOCAL_CHANGE_HOLD_MS} from '../locoIntent';
@@ -33,6 +35,7 @@ const setup = () => {
     drive: jest.fn(),
     resendDrive: jest.fn(),
     setFunction: jest.fn(),
+    resendFunctions: jest.fn(),
     emergencyStop: jest.fn(),
     emergencyStopLocos: jest.fn(),
     setTrackPower: jest.fn(),
@@ -389,5 +392,150 @@ describe('DriveController', () => {
     expect(live()?.shared).toBe(true);
     clock.advance(SHARED_CONTROL_HOLD_MS);
     expect(live()?.shared).toBe(false);
+  });
+
+  describe('unconfirmed function commands', () => {
+    const functions = (on: number[]) => {
+      const list = new Array<boolean>(29).fill(false);
+      on.forEach((index) => (list[index] = true));
+      return list;
+    };
+
+    it('sends a lost command again and shows it meanwhile', () => {
+      const {connection, controller, clock, live, emitReport} = setup();
+      controller.watch(3);
+      emitReport();
+      controller.setFunction(3, 1, true);
+      // A stale report (from before the command) does not flip the button.
+      emitReport();
+      expect(live()?.functions[1]).toBe(true);
+
+      clock.advance(FUNCTION_CONFIRM_MS);
+      expect(connection.resendFunctions).toHaveBeenCalledWith(3, [
+        {index: 1, on: true},
+      ]);
+      emitReport({functions: functions([1])});
+      clock.advance(FUNCTION_CONFIRM_MS * 5);
+      expect(connection.resendFunctions).toHaveBeenCalledTimes(1);
+      expect(live()).toMatchObject({shared: false});
+      expect(live()?.functions[1]).toBe(true);
+    });
+
+    it('does not resend a confirmed command', () => {
+      const {connection, controller, clock, emitReport} = setup();
+      controller.watch(3);
+      controller.setFunction(3, 0, true);
+      emitReport({functions: functions([0])});
+      clock.advance(FUNCTION_CONFIRM_MS * 5);
+      expect(connection.resendFunctions).not.toHaveBeenCalled();
+    });
+
+    it('gives up after a few attempts and shows the report again', () => {
+      const {connection, controller, clock, live, emitReport} = setup();
+      controller.watch(3);
+      emitReport();
+      controller.setFunction(3, 2, true);
+      clock.advance(FUNCTION_CONFIRM_MS * (FUNCTION_RESEND_ATTEMPTS + 3));
+      expect(connection.resendFunctions).toHaveBeenCalledTimes(
+        FUNCTION_RESEND_ATTEMPTS,
+      );
+      expect(live()?.functions[2]).toBe(false);
+    });
+
+    it('resends only the latest value of each function', () => {
+      const {connection, controller, clock, emitReport} = setup();
+      controller.watch(3);
+      emitReport();
+      controller.setFunction(3, 4, true);
+      controller.setFunction(3, 4, false);
+      controller.setFunction(3, 5, true);
+      clock.advance(FUNCTION_CONFIRM_MS);
+      expect(connection.resendFunctions).toHaveBeenCalledWith(3, [
+        {index: 4, on: false},
+        {index: 5, on: true},
+      ]);
+    });
+  });
+
+  describe('speed set while the track is stopped', () => {
+    it.each(['emergencyStop', 'powerOff', 'shortCircuit'] as const)(
+      'is shown during %s and sent again when the track is restored',
+      (status) => {
+        const {connection, controller, clock, live, events, emitReport} =
+          setup();
+        controller.watch(3);
+        emitReport({speed: 40});
+        events.emit('trackStatus', status);
+        controller.setSpeed(3, 10);
+        // The central unit answers with the old speed, or not at all.
+        emitReport({speed: 40});
+        clock.advance(LOCAL_CHANGE_HOLD_MS * 3);
+        expect(live()?.speed).toBe(10);
+        expect(connection.resendDrive).not.toHaveBeenCalledWith(
+          expect.objectContaining({speed: 40}),
+        );
+
+        connection.resendDrive.mockClear();
+        events.emit('trackStatus', 'normal');
+        expect(connection.resendDrive).toHaveBeenCalledWith({
+          address: 3,
+          steps: 128,
+          speed: 10,
+          forward: true,
+        });
+        expect(live()?.speed).toBe(10);
+        emitReport({speed: 10});
+        clock.advance(DRIVE_CONFIRM_MS * 5);
+        expect(connection.resendDrive).toHaveBeenCalledTimes(1);
+        expect(live()?.speed).toBe(10);
+      },
+    );
+
+    it('keeps the speed through a short circuit followed by power off', () => {
+      const {connection, controller, live, events} = setup();
+      controller.watch(3);
+      events.emit('trackStatus', 'shortCircuit');
+      controller.setSpeed(3, 0);
+      events.emit('trackStatus', 'powerOff');
+      expect(live()?.speed).toBe(0);
+      events.emit('trackStatus', 'normal');
+      expect(connection.resendDrive).toHaveBeenCalledWith(
+        expect.objectContaining({speed: 0}),
+      );
+    });
+
+    it('does not resend speeds set before the stop', () => {
+      const {connection, controller, events} = setup();
+      controller.watch(3);
+      controller.setSpeed(3, 30);
+      events.emit('trackStatus', 'emergencyStop');
+      events.emit('trackStatus', 'normal');
+      expect(connection.resendDrive).not.toHaveBeenCalled();
+    });
+
+    it('is dropped by a loco STOP, another controller or a connection change', () => {
+      const {connection, controller, live, events, emitReport} = setup();
+      controller.watch(3);
+      emitReport({speed: 40});
+      events.emit('trackStatus', 'powerOff');
+
+      controller.setSpeed(3, 10);
+      controller.emergencyStopLoco(3);
+      events.emit('trackStatus', 'normal');
+      expect(connection.resendDrive).not.toHaveBeenCalled();
+
+      events.emit('trackStatus', 'powerOff');
+      controller.setSpeed(3, 10);
+      emitReport({speed: 70});
+      expect(live()?.speed).toBe(70);
+      events.emit('trackStatus', 'normal');
+      expect(connection.resendDrive).not.toHaveBeenCalled();
+
+      events.emit('trackStatus', 'powerOff');
+      controller.setSpeed(3, 10);
+      events.emit('state', 'reconnecting');
+      events.emit('trackStatus', 'normal');
+      expect(connection.resendDrive).not.toHaveBeenCalled();
+    });
   });
 });

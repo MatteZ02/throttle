@@ -1,4 +1,4 @@
-import {ConnectionManager} from '../connection';
+import {ConnectionManager, TrackStatus} from '../connection';
 import {
   DEFAULT_SPEED_STEPS,
   LocoInfo,
@@ -25,6 +25,7 @@ export type DriveConnection = Pick<
   | 'drive'
   | 'resendDrive'
   | 'setFunction'
+  | 'resendFunctions'
   | 'emergencyStop'
   | 'emergencyStopLocos'
   | 'setTrackPower'
@@ -37,6 +38,18 @@ export type DriveConnection = Pick<
 // the last step of a stop could be lost and the loco keep creeping.
 export const DRIVE_CONFIRM_MS = 500;
 export const DRIVE_RESEND_ATTEMPTS = 3;
+// Function commands are confirmed the same way, with the same timing.
+export const FUNCTION_CONFIRM_MS = DRIVE_CONFIRM_MS;
+export const FUNCTION_RESEND_ATTEMPTS = DRIVE_RESEND_ATTEMPTS;
+
+// Track states in which the speed slider still sets speeds (decided by the
+// user): the central unit keeps each loco's speed through them, so the loco
+// runs at the set speed once the track is restored.
+const STOPPED_TRACK: TrackStatus[] = [
+  'emergencyStop',
+  'powerOff',
+  'shortCircuit',
+];
 
 type WatchedLoco = {
   watchers: number;
@@ -49,6 +62,14 @@ type WatchedLoco = {
   // The latest drive command, until a report shows it.
   confirm: {speed: number; forward: boolean; resends: number} | null;
   confirmTimer: ReturnType<typeof setTimeout> | null;
+  // Speed and direction set while the track is stopped. Shown until the
+  // track is restored and sent again then, whatever the central unit
+  // reported during the stop (it may ignore or not answer drive commands
+  // while the track is off).
+  held: {speed: number; forward: boolean} | null;
+  // Function commands not yet shown by LAN_X_LOCO_INFO, by function index.
+  functionConfirms: Map<number, {on: boolean; resends: number}>;
+  functionTimer: ReturnType<typeof setTimeout> | null;
   // When another controller last changed speed or direction (0 = never).
   foreignDriveAt: number;
   unwatch: () => void;
@@ -61,6 +82,7 @@ export class DriveController {
   private readonly locos = new Map<number, WatchedLoco>();
   private readonly shared = new SharedControlDetector();
   private readonly stopTapper: GlobalStopTapper;
+  private trackStopped = false;
   private unsubscribe: (() => void)[] = [];
 
   constructor(
@@ -84,9 +106,19 @@ export class DriveController {
         if (status !== 'normal') {
           this.clearAllConfirms();
         }
+        if (status === 'normal') {
+          this.resumeHeld();
+        } else if (!STOPPED_TRACK.includes(status)) {
+          this.dropHeld();
+        }
+        this.trackStopped = STOPPED_TRACK.includes(status);
       }),
       this.connection.on('state', () => {
         this.clearAllConfirms();
+        this.dropHeld();
+        for (const loco of this.locos.values()) {
+          this.clearFunctionConfirms(loco);
+        }
       }),
     ];
   }
@@ -115,6 +147,9 @@ export class DriveController {
         sharedTimer: null,
         confirm: null,
         confirmTimer: null,
+        held: null,
+        functionConfirms: new Map(),
+        functionTimer: null,
         foreignDriveAt: 0,
         unwatch: this.connection.watchLocos([address]),
       };
@@ -191,6 +226,7 @@ export class DriveController {
       }
       const {forward} = displayedLoco(loco.report, loco.intent);
       this.clearConfirm(loco);
+      loco.held = null;
       this.shared.noteEmergencyStop(address, forward, this.now());
       this.change(address, loco, {kind: 'emergencyStop'});
       return [{address, steps: loco.steps, forward}];
@@ -233,8 +269,10 @@ export class DriveController {
       return;
     }
     this.shared.noteFunction(address, index, on, this.now());
+    loco.functionConfirms.set(index, {on, resends: 0});
     this.change(address, loco, {kind: 'function', index, on});
     this.connection.setFunction(address, index, on);
+    this.scheduleFunctionConfirm(address, loco);
   }
 
   // A tap on the global STOP control. Acts immediately and returns what was
@@ -275,6 +313,9 @@ export class DriveController {
     forward: boolean,
   ): void {
     this.shared.noteDrive(address, speed, forward, this.now());
+    if (this.trackStopped) {
+      loco.held = {speed, forward};
+    }
     this.change(address, loco, change);
     this.connection.drive({address, steps: loco.steps, speed, forward});
     loco.confirm = {speed, forward, resends: 0};
@@ -310,6 +351,79 @@ export class DriveController {
       });
       this.scheduleConfirm(address, loco);
     }, DRIVE_CONFIRM_MS);
+  }
+
+  // Function commands not shown by a report within FUNCTION_CONFIRM_MS are
+  // sent again with a request for the loco's state, at most
+  // FUNCTION_RESEND_ATTEMPTS times. Until then the throttle shows the user's
+  // value, so a late or stale report does not make the button flicker.
+  private scheduleFunctionConfirm(address: number, loco: WatchedLoco): void {
+    if (loco.functionTimer !== null) {
+      clearTimeout(loco.functionTimer);
+    }
+    loco.functionTimer = setTimeout(() => {
+      loco.functionTimer = null;
+      const resend: {index: number; on: boolean}[] = [];
+      for (const [index, pending] of loco.functionConfirms) {
+        if (pending.resends >= FUNCTION_RESEND_ATTEMPTS) {
+          loco.functionConfirms.delete(index);
+          continue;
+        }
+        pending.resends++;
+        this.shared.noteFunction(address, index, pending.on, this.now());
+        resend.push({index, on: pending.on});
+      }
+      if (resend.length > 0) {
+        this.connection.resendFunctions(address, resend);
+        this.scheduleFunctionConfirm(address, loco);
+      }
+      this.publish(address);
+    }, FUNCTION_CONFIRM_MS);
+  }
+
+  private clearFunctionConfirms(loco: WatchedLoco): void {
+    loco.functionConfirms.clear();
+    if (loco.functionTimer !== null) {
+      clearTimeout(loco.functionTimer);
+      loco.functionTimer = null;
+    }
+  }
+
+  // The track is restored: speeds set during the stop are sent again, so the
+  // locos run at what the throttles show.
+  private resumeHeld(): void {
+    for (const [address, loco] of this.locos) {
+      const held = loco.held;
+      if (held === null) {
+        continue;
+      }
+      loco.held = null;
+      const now = this.now();
+      this.shared.noteDrive(address, held.speed, held.forward, now);
+      loco.intent = applyChange(
+        loco.intent,
+        {kind: 'direction', forward: held.forward},
+        now,
+      );
+      this.change(address, loco, {kind: 'speed', speed: held.speed});
+      this.connection.resendDrive({
+        address,
+        steps: loco.steps,
+        speed: held.speed,
+        forward: held.forward,
+      });
+      loco.confirm = {speed: held.speed, forward: held.forward, resends: 0};
+      this.scheduleConfirm(address, loco);
+    }
+  }
+
+  private dropHeld(): void {
+    for (const [address, loco] of this.locos) {
+      if (loco.held !== null) {
+        loco.held = null;
+        this.publish(address);
+      }
+    }
   }
 
   private clearConfirm(loco: WatchedLoco): void {
@@ -363,6 +477,19 @@ export class DriveController {
     ) {
       this.clearConfirm(loco);
     }
+    for (const [index, pending] of loco.functionConfirms) {
+      if ((report.functions[index] ?? false) === pending.on) {
+        loco.functionConfirms.delete(index);
+      }
+    }
+    if (loco.functionConfirms.size === 0 && loco.functionTimer !== null) {
+      clearTimeout(loco.functionTimer);
+      loco.functionTimer = null;
+    }
+    if (foreignDrive) {
+      // Another controller drove the loco during a stop: theirs wins.
+      loco.held = null;
+    }
     if (foreignDrive || report.emergencyStop) {
       // Someone else drove or stopped the loco: their speed and direction
       // are shown at once, and this device's unconfirmed values are dropped,
@@ -407,8 +534,17 @@ export class DriveController {
     if (loco === undefined) {
       return;
     }
+    const shown = displayedLoco(loco.report, loco.intent);
+    for (const [index, pending] of loco.functionConfirms) {
+      shown.functions[index] = pending.on;
+    }
+    if (loco.held !== null) {
+      shown.speed = loco.held.speed;
+      shown.forward = loco.held.forward;
+      shown.emergencyStop = false;
+    }
     const live: LiveLoco = {
-      ...displayedLoco(loco.report, loco.intent),
+      ...shown,
       shared: this.shared.isShared(address, this.now()),
       foreignDriveAt: loco.foreignDriveAt,
     };
@@ -431,6 +567,7 @@ export class DriveController {
       clearTimeout(loco.intentTimer);
     }
     this.clearConfirm(loco);
+    this.clearFunctionConfirms(loco);
     loco.unwatch();
     this.locos.delete(address);
     this.shared.forget(address);

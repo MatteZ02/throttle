@@ -190,7 +190,9 @@ paths (see `docs/development.md`). Emulator AVD: `Medium_Phone_API_37.0` (x86_64
   socket (login repeated every second, short retry delays, logoff on every abandoned socket).
 - Commands that matter are confirmed, never fire-and-forget: a drive command not shown by
   LAN_X_LOCO_INFO within `DRIVE_CONFIRM_MS` is resent with LAN_X_GET_LOCO_INFO (a few times; never
-  after a stop, track status change, connection change or another controller's change). STOP and
+  after a stop, track status change, connection change or another controller's change). Function
+  commands are confirmed the same way (resent with the loco info request; the button shows the
+  user's value meanwhile). STOP and
   power off are repeated until the track status confirms them, and go out on any open socket,
   also while reconnecting; power on is not repeated (only the status is asked for).
 - Optional requests (HWINFO, GET_CODE, SystemState, E_STOP on old FW) must time out with a fallback
@@ -224,7 +226,12 @@ paths (see `docs/development.md`). Emulator AVD: `Medium_Phone_API_37.0` (x86_64
 - Resume / Track power on leaves loco speeds unchanged (decided by the user). Verified on the
   z21 start (FW 1.33) and Z21Sim: speeds survive STOP and power off, so locos continue where
   they were stopped. The throttle shows that speed during the stop.
-- Displayed loco state must never claim something the central unit has not confirmed: pending
+- Speed slider mode (not the power handle): speed and direction stay settable during emergency
+  stop, power off and short circuit (decided by the user). The set value is shown for the whole
+  stop and sent again when the track is restored; a loco STOP, another controller's change or a
+  connection change drops it (`DriveController`, `held`).
+- Displayed loco state must never claim something the central unit has not confirmed (except the
+  speed set during a stop, above): pending
   changes expire after `LOCAL_CHANGE_HOLD_MS`, and the app re-requests loco info after track
   status changes and per-loco stops.
 - Consist offsets never move a loco at speed 0, never reverse it, and are clamped to 0…max.

@@ -338,6 +338,27 @@ export class ConnectionManager {
     this.send([lanXSetLocoFunction(address, index, on ? 'on' : 'off')]);
   }
 
+  // Sends function commands of one loco again, with a request for the loco's
+  // state in the same datagram: for commands the central unit has not
+  // confirmed (the command or its reply was lost).
+  resendFunctions(
+    address: number,
+    functions: {index: number; on: boolean}[],
+  ): void {
+    if (functions.length === 0) {
+      return;
+    }
+    const info = this.subscriptions.isWatched(address)
+      ? this.locoInfoRequests([address])
+      : [];
+    this.send([
+      ...functions.map(({index, on}) =>
+        lanXSetLocoFunction(address, index, on ? 'on' : 'off'),
+      ),
+      ...info,
+    ]);
+  }
+
   requestStatus(): void {
     this.send([lanXGetStatus()]);
   }
