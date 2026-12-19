@@ -310,7 +310,7 @@ const ThrottleControls = ({
   // Set when the throttle drives a plain address that can be changed.
   onEditAddress?: () => void;
 }) => {
-  const {colors, spacing, fontSizes, minTouchTarget, radii} = useTheme();
+  const {colors, spacing, fontSizes, minTouchTarget} = useTheme();
   const {controller} = useServices();
   const connected = useConnectionStore((state) => state.state === 'connected');
   const trackNormal = useConnectionStore(
@@ -425,6 +425,8 @@ const ThrottleControls = ({
     },
   });
 
+  const sharedControl = lives.some((live) => live?.shared === true);
+
   const slider = powerMode ? (
     <PowerHandleSlider
       handle={power.handle}
@@ -482,15 +484,37 @@ const ThrottleControls = ({
               {gap: spacing.sm},
             ]}
           >
-            <Text
-              accessibilityLiveRegion="polite"
-              style={[
-                styles.speed,
-                {color: colors.accent, fontSize: fontSizes.title},
-              ]}
-            >
-              {speedText}
-            </Text>
+            <View style={[styles.speedRow, {gap: spacing.xs}]}>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[
+                  styles.speed,
+                  styles.flex,
+                  {color: colors.accent, fontSize: fontSizes.title},
+                ]}
+              >
+                {speedText}
+              </Text>
+              {/* Another controller seems to drive this loco too. Only a
+                  hint: late replies can look the same. Its slot is always
+                  reserved and no taller than the speed text, so the slider
+                  never changes size when it appears. */}
+              <View
+                accessible={sharedControl}
+                accessibilityLabel={
+                  sharedControl ? strings.drive.sharedHint : undefined
+                }
+                style={{width: fontSizes.large}}
+              >
+                {sharedControl && (
+                  <Icon
+                    name="account-multiple"
+                    size={fontSizes.large}
+                    color={colors.sharedControlFlag}
+                  />
+                )}
+              </View>
+            </View>
             {powerMode && (
               <Text
                 style={[
@@ -502,35 +526,6 @@ const ThrottleControls = ({
                   ? strings.drive.handleStopped
                   : strings.drive.handleState(Math.round(power.handle * 100))}
               </Text>
-            )}
-            {lives.some((live) => live?.shared) && (
-              <View
-                accessible
-                accessibilityLabel={strings.drive.sharedHint}
-                style={[
-                  styles.shared,
-                  {
-                    borderColor: colors.sharedControlFlag,
-                    borderRadius: radii.round,
-                    paddingHorizontal: spacing.sm,
-                    gap: spacing.xs,
-                  },
-                ]}
-              >
-                <Icon
-                  name="account-multiple"
-                  size={fontSizes.large}
-                  color={colors.sharedControlFlag}
-                />
-                <Text
-                  style={{
-                    color: colors.sharedControlFlag,
-                    fontSize: fontSizes.small,
-                  }}
-                >
-                  {strings.drive.shared}
-                </Text>
-              </View>
             )}
 
             {!sideBySide && slider}
@@ -666,11 +661,9 @@ const styles = StyleSheet.create({
   speed: {
     textAlign: 'right',
   },
-  shared: {
+  speedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-end',
-    borderWidth: 1,
   },
   photo: {
     width: '100%',
