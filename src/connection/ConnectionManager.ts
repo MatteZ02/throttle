@@ -708,7 +708,9 @@ export class ConnectionManager {
 
   // --- Sending --------------------------------------------------------------
 
-  private requestLocoInfo(addresses: number[]): void {
+  // Asks for the state of locos (LAN_X_GET_LOCO_INFO), e.g. again when the
+  // first request for a loco just put on screen was not answered.
+  requestLocoInfo(addresses: number[]): void {
     if (addresses.length > 0) {
       this.send(this.locoInfoRequests(addresses));
     }

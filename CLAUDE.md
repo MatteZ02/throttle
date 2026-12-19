@@ -100,8 +100,9 @@ src/
                         `braking` (km/h per s, default 5 each), 0…top speed.
                         A 100 ms timer runs only while the handle is off centre and sends a
                         step only when it changes; a stop reached by braking is held at 0
-                        (sent again while the unit reports more), and another controller's
-                        speed is taken over; the handle returns to coast on any stop,
+                        (sent again while the unit reports more) until another controller
+                        or the other throttle drives the loco (`drivenBy` per throttle id),
+                        and another controller's speed is taken over; the handle returns to coast on any stop,
                         track status change, disconnect or loco STOP.
   consist/              PURE consist math: speed per member (128-step scale, converted per
                         member, offset in its own steps), direction, safety rules.
@@ -198,6 +199,9 @@ paths (see `docs/development.md`). Emulator AVD: `Medium_Phone_API_37.0` (x86_64
 - Optional requests (HWINFO, GET_CODE, SystemState, E_STOP on old FW) must time out with a fallback
   and never block the UI.
 - Displayed loco state follows LAN_X_LOCO_INFO. Optimistic UI is fine, but always reconcile.
+- A loco put on screen is asked for (LAN_X_GET_LOCO_INFO) again every `LOCO_INFO_RETRY_MS` until
+  it answers (bounded). Meanwhile the throttle shows the loco's last reported state from this
+  session, if any, marked as not yet confirmed, so a slider move keeps its direction.
 - Functions: use LAN_X_SET_LOCO_FUNCTION with explicit on/off. Do not use FUNCTION_GROUP.
 - Receive: always split a datagram into all of its datasets by DataLen.
 

@@ -6,6 +6,9 @@ export type LiveLoco = DisplayedLoco & {
   shared: boolean;
   // When another controller last changed speed or direction (0 = never).
   foreignDriveAt: number;
+  // Per source (a throttle's id, or FOREIGN_SOURCE for another controller),
+  // how many drive commands it has given this loco while on screen.
+  drivenBy: Readonly<Record<string, number>>;
 };
 
 type LocoStoreState = {

@@ -30,6 +30,7 @@ export type DriveConnection = Pick<
   | 'emergencyStopLocos'
   | 'setTrackPower'
   | 'watchLocos'
+  | 'requestLocoInfo'
 >;
 
 // A drive command not confirmed by LAN_X_LOCO_INFO within this time is sent
@@ -41,6 +42,17 @@ export const DRIVE_RESEND_ATTEMPTS = 3;
 // Function commands are confirmed the same way, with the same timing.
 export const FUNCTION_CONFIRM_MS = DRIVE_CONFIRM_MS;
 export const FUNCTION_RESEND_ATTEMPTS = DRIVE_RESEND_ATTEMPTS;
+
+// The state of a loco just put on screen is asked for again at this
+// interval until the central unit answers, at most LOCO_INFO_ATTEMPTS times:
+// on a busy layout the request or the reply is easily lost, and until then
+// the throttle cannot show the loco's direction.
+export const LOCO_INFO_RETRY_MS = 1000;
+export const LOCO_INFO_ATTEMPTS = 5;
+
+// Who sent a drive command: a throttle's id, or this for another controller.
+export const FOREIGN_SOURCE = 'foreign';
+const DEFAULT_SOURCE = 'app';
 
 // Track states in which the speed slider still sets speeds (decided by the
 // user): the central unit keeps each loco's speed through them, so the loco
@@ -55,6 +67,15 @@ type WatchedLoco = {
   watchers: number;
   steps: SpeedSteps;
   report: LocoInfo | null;
+  // The last report from when this loco was last on screen in this session:
+  // shown (as not yet confirmed) until the central unit answers.
+  remembered: LocoInfo | null;
+  // Repeats the first LAN_X_GET_LOCO_INFO until a report arrives.
+  infoTimer: ReturnType<typeof setTimeout> | null;
+  infoAttempts: number;
+  // Per source (throttle id or FOREIGN_SOURCE), a count of its drive
+  // commands: a throttle sees whether anyone else drove the loco.
+  drivenBy: Record<string, number>;
   intent: LocoIntent;
   // Ends the hold of pending changes even if no report arrives.
   intentTimer: ReturnType<typeof setTimeout> | null;
@@ -83,6 +104,8 @@ export class DriveController {
   private readonly shared = new SharedControlDetector();
   private readonly stopTapper: GlobalStopTapper;
   private trackStopped = false;
+  // The last report of each loco taken off screen, for this session.
+  private readonly remembered = new Map<number, LocoInfo>();
   private unsubscribe: (() => void)[] = [];
 
   constructor(
@@ -113,7 +136,15 @@ export class DriveController {
         }
         this.trackStopped = STOPPED_TRACK.includes(status);
       }),
-      this.connection.on('state', () => {
+      this.connection.on('state', (state) => {
+        if (state === 'connected') {
+          for (const [address, loco] of this.locos) {
+            if (loco.report === null) {
+              loco.infoAttempts = 0;
+              this.scheduleInfoRetry(address, loco);
+            }
+          }
+        }
         this.clearAllConfirms();
         this.dropHeld();
         for (const loco of this.locos.values()) {
@@ -142,6 +173,10 @@ export class DriveController {
         watchers: 0,
         steps,
         report: null,
+        remembered: this.remembered.get(address) ?? null,
+        infoTimer: null,
+        infoAttempts: 0,
+        drivenBy: {},
         intent: emptyIntent(),
         intentTimer: null,
         sharedTimer: null,
@@ -154,6 +189,7 @@ export class DriveController {
         unwatch: this.connection.watchLocos([address]),
       };
       this.locos.set(address, loco);
+      this.scheduleInfoRetry(address, loco);
     }
     loco.watchers++;
     loco.steps = steps;
@@ -186,7 +222,7 @@ export class DriveController {
       0,
       Math.min(maxSpeedStep(loco.steps), Math.round(speed)),
     );
-    const {forward} = displayedLoco(loco.report, loco.intent);
+    const {forward} = this.shown(loco);
     this.sendDrive(
       address,
       loco,
@@ -201,7 +237,7 @@ export class DriveController {
     if (loco === undefined) {
       return;
     }
-    const shown = displayedLoco(loco.report, loco.intent);
+    const shown = this.shown(loco);
     const speed = shown.emergencyStop ? 0 : shown.speed;
     this.sendDrive(address, loco, {kind: 'direction', forward}, speed, forward);
   }
@@ -224,7 +260,7 @@ export class DriveController {
       if (loco === undefined) {
         return [];
       }
-      const {forward} = displayedLoco(loco.report, loco.intent);
+      const {forward} = this.shown(loco);
       this.clearConfirm(loco);
       loco.held = null;
       this.shared.noteEmergencyStop(address, forward, this.now());
@@ -238,7 +274,12 @@ export class DriveController {
 
   // Sets speed and direction of several locos at once (a consist). The drive
   // throttle sends them in the same datagram.
-  driveLocos(drives: {address: number; speed: number; forward: boolean}[]) {
+  // `source` names the throttle that drives, so that another throttle on
+  // this device driving the same loco can be told apart.
+  driveLocos(
+    drives: {address: number; speed: number; forward: boolean}[],
+    source: string = DEFAULT_SOURCE,
+  ) {
     for (const {address, speed, forward} of drives) {
       const loco = this.locos.get(address);
       if (loco === undefined) {
@@ -259,6 +300,7 @@ export class DriveController {
         {kind: 'speed', speed: clamped},
         clamped,
         forward,
+        source,
       );
     }
   }
@@ -311,8 +353,10 @@ export class DriveController {
     change: LocoChange,
     speed: number,
     forward: boolean,
+    source: string = DEFAULT_SOURCE,
   ): void {
     this.shared.noteDrive(address, speed, forward, this.now());
+    this.countDrive(loco, source);
     if (this.trackStopped) {
       loco.held = {speed, forward};
     }
@@ -379,6 +423,38 @@ export class DriveController {
       }
       this.publish(address);
     }, FUNCTION_CONFIRM_MS);
+  }
+
+  private countDrive(loco: WatchedLoco, source: string): void {
+    loco.drivenBy = {
+      ...loco.drivenBy,
+      [source]: (loco.drivenBy[source] ?? 0) + 1,
+    };
+  }
+
+  // The loco's state without pending changes: the report, or until the first
+  // one arrives, what was remembered from the last time on screen.
+  private base(loco: WatchedLoco): LocoInfo | null {
+    return loco.report ?? loco.remembered;
+  }
+
+  private shown(loco: WatchedLoco) {
+    return displayedLoco(this.base(loco), loco.intent);
+  }
+
+  private scheduleInfoRetry(address: number, loco: WatchedLoco): void {
+    if (loco.infoTimer !== null) {
+      clearTimeout(loco.infoTimer);
+    }
+    loco.infoTimer = setTimeout(() => {
+      loco.infoTimer = null;
+      if (loco.report !== null || loco.infoAttempts >= LOCO_INFO_ATTEMPTS) {
+        return;
+      }
+      loco.infoAttempts++;
+      this.connection.requestLocoInfo([address]);
+      this.scheduleInfoRetry(address, loco);
+    }, LOCO_INFO_RETRY_MS);
   }
 
   private clearFunctionConfirms(loco: WatchedLoco): void {
@@ -466,6 +542,10 @@ export class DriveController {
     }
     const now = this.now();
     loco.report = report;
+    if (loco.infoTimer !== null) {
+      clearTimeout(loco.infoTimer);
+      loco.infoTimer = null;
+    }
     loco.intent = reconcileIntent(loco.intent, report, now);
     const {foreignDrive} = this.shared.noteReport(report, now);
     const confirm = loco.confirm;
@@ -504,6 +584,7 @@ export class DriveController {
     }
     if (foreignDrive) {
       loco.foreignDriveAt = now;
+      this.countDrive(loco, FOREIGN_SOURCE);
     }
     this.scheduleSharedExpiry(report.address, loco, now);
     this.publish(report.address);
@@ -534,7 +615,9 @@ export class DriveController {
     if (loco === undefined) {
       return;
     }
-    const shown = displayedLoco(loco.report, loco.intent);
+    const shown = this.shown(loco);
+    // Remembered values are shown but not confirmed.
+    shown.known = loco.report !== null;
     for (const [index, pending] of loco.functionConfirms) {
       shown.functions[index] = pending.on;
     }
@@ -547,6 +630,7 @@ export class DriveController {
       ...shown,
       shared: this.shared.isShared(address, this.now()),
       foreignDriveAt: loco.foreignDriveAt,
+      drivenBy: loco.drivenBy,
     };
     // Until the central unit reports the mode, show the configured one.
     live.speedSteps ??= loco.steps;
@@ -568,6 +652,13 @@ export class DriveController {
     }
     this.clearConfirm(loco);
     this.clearFunctionConfirms(loco);
+    if (loco.infoTimer !== null) {
+      clearTimeout(loco.infoTimer);
+    }
+    const last = this.base(loco);
+    if (last !== null) {
+      this.remembered.set(address, last);
+    }
     loco.unwatch();
     this.locos.delete(address);
     this.shared.forget(address);

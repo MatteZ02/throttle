@@ -9,6 +9,9 @@ import {
   DriveController,
   FUNCTION_CONFIRM_MS,
   FUNCTION_RESEND_ATTEMPTS,
+  FOREIGN_SOURCE,
+  LOCO_INFO_ATTEMPTS,
+  LOCO_INFO_RETRY_MS,
 } from '../DriveController';
 import {STOP_DOUBLE_TAP_WINDOW_MS} from '../globalStop';
 import {LOCAL_CHANGE_HOLD_MS} from '../locoIntent';
@@ -40,6 +43,7 @@ const setup = () => {
     emergencyStopLocos: jest.fn(),
     setTrackPower: jest.fn(),
     watchLocos: jest.fn(() => unwatch),
+    requestLocoInfo: jest.fn(),
   } satisfies DriveConnection;
   let time = 10000;
   const clock = {
@@ -537,5 +541,63 @@ describe('DriveController', () => {
       events.emit('trackStatus', 'normal');
       expect(connection.resendDrive).not.toHaveBeenCalled();
     });
+  });
+
+  describe('state of a loco put on screen', () => {
+    it('asks again until the central unit answers', () => {
+      const {connection, controller, clock, emitReport} = setup();
+      controller.watch(3);
+      clock.advance(LOCO_INFO_RETRY_MS);
+      expect(connection.requestLocoInfo).toHaveBeenCalledWith([3]);
+      emitReport({speed: 20});
+      clock.advance(LOCO_INFO_RETRY_MS * 10);
+      expect(connection.requestLocoInfo).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives up after a few attempts and tries again after reconnecting', () => {
+      const {connection, controller, clock, events} = setup();
+      controller.watch(3);
+      clock.advance(LOCO_INFO_RETRY_MS * (LOCO_INFO_ATTEMPTS + 3));
+      expect(connection.requestLocoInfo).toHaveBeenCalledTimes(
+        LOCO_INFO_ATTEMPTS,
+      );
+      events.emit('state', 'connected');
+      clock.advance(LOCO_INFO_RETRY_MS);
+      expect(connection.requestLocoInfo).toHaveBeenCalledTimes(
+        LOCO_INFO_ATTEMPTS + 1,
+      );
+    });
+
+    it('shows what it had last time until the central unit answers', () => {
+      const {connection, controller, live, emitReport} = setup();
+      const functions = new Array<boolean>(29).fill(false);
+      functions[0] = true;
+      const first = controller.watch(3);
+      emitReport({speed: 30, forward: false, functions});
+      first();
+
+      controller.watch(3);
+      expect(live()).toMatchObject({known: false, speed: 30, forward: false});
+      expect(live()?.functions[0]).toBe(true);
+      // Driving before the answer keeps the remembered direction.
+      controller.setSpeed(3, 40);
+      expect(connection.drive).toHaveBeenLastCalledWith(
+        expect.objectContaining({speed: 40, forward: false}),
+      );
+      emitReport({speed: 40, forward: true});
+      expect(live()).toMatchObject({known: true, forward: true});
+    });
+  });
+
+  it('counts drive commands per throttle and for other controllers', () => {
+    const {controller, live, emitReport} = setup();
+    controller.watch(3);
+    emitReport();
+    controller.driveLocos([{address: 3, speed: 10, forward: true}], 'left');
+    controller.driveLocos([{address: 3, speed: 20, forward: true}], 'right');
+    controller.driveLocos([{address: 3, speed: 30, forward: true}], 'right');
+    expect(live()?.drivenBy).toEqual({left: 1, right: 2});
+    emitReport({speed: 90});
+    expect(live()?.drivenBy).toEqual({left: 1, right: 2, [FOREIGN_SOURCE]: 1});
   });
 });

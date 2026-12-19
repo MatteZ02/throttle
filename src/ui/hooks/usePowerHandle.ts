@@ -8,8 +8,9 @@ import {
 type Options = HandleLoco & {
   // The displayed speed step (follows LAN_X_LOCO_INFO).
   speed: number;
-  // When another controller last changed the loco's speed or direction.
-  foreignDriveAt: number;
+  // Changes whenever anyone else (another controller, or the other throttle
+  // on this device) drives the loco.
+  othersDrive: number;
   // False while the handle must not move the loco: not connected, or track
   // not in normal operation. The handle stays at coast meanwhile.
   active: boolean;
@@ -29,7 +30,7 @@ type Options = HandleLoco & {
 // Once the brake has brought the loco to 0, it is held at 0: if the central
 // unit still reports a speed (the last steps were lost on the way), 0 is sent
 // again. This ends when the handle is moved to power, or another controller
-// drives the loco.
+// or the other throttle drives the loco.
 export const usePowerHandle = (options: Options) => {
   const [handle, setHandle] = useState(0);
   const latest = useRef(options);
@@ -37,7 +38,7 @@ export const usePowerHandle = (options: Options) => {
   const handleRef = useRef(handle);
   handleRef.current = handle;
   const moving = handle !== 0;
-  // Set when braking reached 0: the foreignDriveAt value at that moment.
+  // Set when braking reached 0: the othersDrive value at that moment.
   const brakedToStop = useRef<number | null>(null);
 
   useEffect(() => {
@@ -58,14 +59,14 @@ export const usePowerHandle = (options: Options) => {
     if (latch === null) {
       return;
     }
-    if (options.foreignDriveAt !== latch) {
+    if (options.othersDrive !== latch) {
       brakedToStop.current = null;
       return;
     }
     if (options.active && !options.stopped && options.speed > 0) {
       latest.current.drive(0);
     }
-  }, [options.speed, options.foreignDriveAt, options.active, options.stopped]);
+  }, [options.speed, options.othersDrive, options.active, options.stopped]);
 
   useEffect(() => {
     if (!moving || !latest.current.active) {
@@ -92,7 +93,7 @@ export const usePowerHandle = (options: Options) => {
       lastTime = now;
       const step = Math.round(simulated);
       if (step === 0 && handleRef.current < 0) {
-        brakedToStop.current ??= current.foreignDriveAt;
+        brakedToStop.current ??= current.othersDrive;
       }
       if (step !== current.speed) {
         current.drive(step);

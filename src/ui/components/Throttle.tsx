@@ -1,5 +1,5 @@
 import {useRouter} from 'expo-router';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useId, useMemo, useRef, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {Pressable} from 'react-native-gesture-handler';
 import {useShallow} from 'zustand/react/shallow';
@@ -312,6 +312,8 @@ const ThrottleControls = ({
 }) => {
   const {colors, spacing, fontSizes, minTouchTarget} = useTheme();
   const {controller} = useServices();
+  // Tells this throttle's drive commands apart from the other throttle's.
+  const throttleId = useId();
   const connected = useConnectionStore((state) => state.state === 'connected');
   const trackNormal = useConnectionStore(
     (state) => state.trackStatus === 'normal',
@@ -381,9 +383,13 @@ const ThrottleControls = ({
             member === lead ? undefined : lead,
           ),
         })),
+        throttleId,
       );
     } else {
-      controller.driveLocos([{address: lead.address, speed, forward}]);
+      controller.driveLocos(
+        [{address: lead.address, speed, forward}],
+        throttleId,
+      );
     }
   };
 
@@ -415,7 +421,18 @@ const ThrottleControls = ({
     acceleration: lead.loco?.acceleration ?? DEFAULT_ACCELERATION,
     braking: lead.loco?.braking ?? DEFAULT_BRAKING,
     speed: shown.speed,
-    foreignDriveAt: leadLive?.foreignDriveAt ?? 0,
+    // Grows whenever another controller or the other throttle drives one of
+    // these locos.
+    othersDrive: lives.reduce(
+      (sum, live) =>
+        sum +
+        Object.entries(live?.drivenBy ?? {}).reduce(
+          (count, [source, drives]) =>
+            source === throttleId ? count : count + drives,
+          0,
+        ),
+      0,
+    ),
     active: powerMode && connected && trackNormal,
     // A loco STOP returns the handle to coast; moving it again drives on
     // from 0, which also ends the loco's emergency stop.
